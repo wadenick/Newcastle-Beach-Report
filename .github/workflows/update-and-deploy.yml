@@ -36,9 +36,24 @@ jobs:
         run: npm install
 
       - name: Build latest beach data
-        run: npm run build
+        id: beach-data
+        run: |
+          if npm run build; then
+            echo "refreshed=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            # The scraper reserves exit code 3 for a council HTTP 403.
+            if [ "$status" -ne 3 ]; then
+              exit "$status"
+            fi
+            git diff --exit-code HEAD -- site/data/beaches.json
+            node --input-type=module -e 'import { readFileSync } from "node:fs"; const { generatedAt, beaches } = JSON.parse(readFileSync("site/data/beaches.json", "utf8")); if (!Number.isFinite(Date.parse(generatedAt)) || !Array.isArray(beaches) || beaches.length === 0) process.exit(1);'
+            echo "::warning::Council returned HTTP 403. Deploying with the last committed beach data."
+            echo "refreshed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit updated beach data
+        if: steps.beach-data.outputs.refreshed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

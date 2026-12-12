@@ -7,6 +7,9 @@ const INDEX_URL = `${BASE_URL}/explore/beaches`;
 const OUTPUT_DIR = path.resolve('site/data');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'beaches.json');
 const OPEN_METEO_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
+const COUNCIL_FORBIDDEN_EXIT_CODE = 3;
+
+class CouncilAccessForbidden extends Error {}
 
 const BEACHES = [
   { slug: 'nobbys-beach', name: 'Nobbys Beach', url: `${BASE_URL}/explore/beaches/nobbys-beach`, lat: -32.92406128826557, lon: 151.793648103071 },
@@ -28,6 +31,7 @@ async function fetchHtml(url) {
       'accept-language': 'en-AU,en;q=0.9'
     }
   });
+  if (res.status === 403) throw new CouncilAccessForbidden(`Failed to fetch ${url}: 403`);
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
   return res.text();
 }
@@ -338,5 +342,5 @@ async function run() {
 
 run().catch((error) => {
   console.error(error);
-  process.exit(1);
+  process.exit(error instanceof CouncilAccessForbidden ? COUNCIL_FORBIDDEN_EXIT_CODE : 1);
 });
