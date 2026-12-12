@@ -12,58 +12,33 @@
     <main class="shell">
       <section class="hero">
         <div>
-          <p class="eyebrow">Live beach conditions</p>
           <h1>Newcastle beach report</h1>
-          <p class="lede">
-            A clearer view of swimming conditions for all City of Newcastle beaches.
-          </p>
+          <div class="report-meta">
+            <p id="generatedAt" role="status">Loading latest report…</p>
+            <p>Refreshes every 20 minutes (GitHub delays possible)</p>
+            <p class="report-sources">
+              Sources:
+              <a id="sourceLink" href="https://newcastle.nsw.gov.au/explore/beaches" target="_blank" rel="noreferrer">City of Newcastle</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+            </p>
+          </div>
         </div>
         <div class="hero-right">
           <div class="stats" id="stats"></div>
         </div>
       </section>
 
-      <section class="refresh-banner" id="refreshBanner">
-        <div>
-          <p class="banner-label">Last refreshed</p>
-          <p class="banner-value" id="generatedAt">Loading latest report…</p>
-        </div>
-        <div>
-          <p class="banner-label">Update cadence</p>
-          <p class="banner-value">Every 20 mins (can be delayed by GitHub)</p>
-        </div>
-        <div>
-          <p class="banner-label">Data source</p>
-          <div class="banner-value banner-link">
-            <a id="sourceLink" target="_blank" rel="noreferrer" aria-label="Open data source">
-              <img src="https://newcastle.nsw.gov.au/getmedia/e94b0449-b8fa-43fb-906b-e92cdd88006d/logo-transparent_2x.png" alt="City of Newcastle logo" class="newcastle-logo-small" />
-            </a> + 
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" aria-label="Open Open-Meteo source" style="margin-left: 2px;">
-              <img src="https://raw.githubusercontent.com/open-meteo/open-meteo/refs/heads/main/Public/favicon-16x16.png" alt="Open-Meteo logo" class="open-meteo-logo-small" />
-            </a>
-          </div>
-        </div>
-      </section>
-
       <section class="overview-grid">
-        <section class="map-panel">
-          <div class="section-head">
-            <div>
-              <h2>Beach map strip</h2>
-              <p>A simple north-to-south view so you can scan the coast quickly.</p>
-            </div>
-          </div>
+        <section>
+          <h2>Beach map</h2>
           <div class="map-strip" id="mapStrip"></div>
         </section>
 
-        <aside class="summary-panel" id="summaryPanel">
-          <div class="section-head compact">
-            <div>
-              <h2>Best swimming now</h2>
-            </div>
-          </div>
-          <div id="bestBeach"></div>
-        </aside>
+        <section>
+          <h2>Best swimming now</h2>
+          <div class="best-card" id="bestBeach"></div>
+        </section>
       </section>
 
       <section class="toolbar">
@@ -90,17 +65,20 @@
             <div class="score-line">Swim: <span class="swim-value"></span>/10</div>
             <div class="score-line">Surf: <span class="surf-value"></span>/10 • <span class="crowd-value"></span></div>
           </div>
-          <div class="card-temps">
-            <a class="temp-item temp-link temp-item-air" target="_blank" rel="noreferrer">Air <span class="air-temp-value"></span></a>
-            <a class="temp-item temp-link temp-item-water" target="_blank" rel="noreferrer">Water <span class="water-temp-value"></span></a>
-            <a class="temp-item temp-link wind-item" target="_blank" rel="noreferrer">Wind <span class="wind-arrow" aria-hidden="true">↑</span> <span class="wind-value"></span></a>
-          </div>
           <div class="card-footer">
             <a class="card-link card-report-link" target="_blank" rel="noreferrer">View beach report</a>
             <a class="card-link card-cam-link" target="_blank" rel="noreferrer">Live cam →</a>
           </div>
         </div>
       </article>
+    </template>
+
+    <template id="weather-template">
+      <div class="card-temps">
+        <a class="temp-item temp-link temp-item-air" target="_blank" rel="noreferrer">Air <span class="air-temp-value"></span></a>
+        <a class="temp-item temp-link temp-item-water" target="_blank" rel="noreferrer">Water <span class="water-temp-value"></span></a>
+        <a class="temp-item temp-link wind-item" target="_blank" rel="noreferrer">Wind <span class="wind-arrow" aria-hidden="true">↑</span> <span class="wind-value"></span></a>
+      </div>
     </template>
 
     <script type="module" src="./app.js"></script>

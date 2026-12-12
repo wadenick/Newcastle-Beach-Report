@@ -5,6 +5,7 @@ const sourceLinkEl = document.getElementById('sourceLink');
 const mapStripEl = document.getElementById('mapStrip');
 const bestBeachEl = document.getElementById('bestBeach');
 const template = document.getElementById('card-template');
+const weatherTemplate = document.getElementById('weather-template');
 const filters = [...document.querySelectorAll('.filter')];
 
 let currentFilter = 'all';
@@ -45,14 +46,6 @@ function scoreLabel(score) {
   if (score <= 4) return 'Fair';
   if (score <= 6) return 'Good';
   return 'Excellent';
-}
-
-function scoreClass(score) {
-  if (score == null) return 'score-neutral';
-  if (score <= 2) return 'score-poor';
-  if (score <= 4) return 'score-fair';
-  if (score <= 6) return 'score-good';
-  return 'score-excellent';
 }
 
 function isStrongOption(beach) {
@@ -202,7 +195,6 @@ function renderMap(beaches) {
   const track = document.createElement('div');
   track.className = 'map-track';
   track.innerHTML = `
-    <div class="map-water"></div>
     <div class="map-coast"></div>
     <div class="map-label north">North</div>
     <div class="map-label south">South</div>
@@ -227,37 +219,56 @@ function renderMap(beaches) {
   mapStripEl.appendChild(track);
 }
 
+function createWeatherLozenges(beach) {
+  const weatherEl = weatherTemplate.content.firstElementChild.cloneNode(true);
+  const airTempEl = weatherEl.querySelector('.temp-item-air');
+  const waterTempEl = weatherEl.querySelector('.temp-item-water');
+  const windEl = weatherEl.querySelector('.wind-item');
+
+  const temperatureUrl = openMeteoDocsUrl(beach);
+  airTempEl.href = temperatureUrl;
+  airTempEl.setAttribute('aria-label', `Open Open-Meteo air temperature chart for ${beach.name}`);
+  waterTempEl.href = temperatureUrl;
+  waterTempEl.setAttribute('aria-label', `Open Open-Meteo water temperature source chart for ${beach.name}`);
+  windEl.href = nullschoolWindUrl(beach);
+  windEl.setAttribute('aria-label', `Open local wind map for ${beach.name}`);
+
+  weatherEl.querySelector('.air-temp-value').textContent = formatTemp(beach.airTemperatureC);
+  weatherEl.querySelector('.water-temp-value').textContent = formatTemp(beach.waterTemperatureC);
+  weatherEl.querySelector('.wind-value').textContent = formatWind(beach);
+
+  const windArrowEl = weatherEl.querySelector('.wind-arrow');
+  const flowDegrees = windFlowDegrees(beach.windDirectionDeg);
+  if (Number.isFinite(flowDegrees)) {
+    windArrowEl.style.transform = `rotate(${flowDegrees}deg)`;
+  } else {
+    windArrowEl.hidden = true;
+  }
+
+  return weatherEl;
+}
+
 function renderBestBeach(beaches) {
   const best = bestBeach(beaches);
   if (!best) {
     bestBeachEl.innerHTML = `
-      <div class="best-card">
-        <div class="card-status card-status-none">NO GOOD OPTION RIGHT NOW</div>
-        <div class="best-card-body">
-          <div class="best-kicker">All beaches closed</div>
-          <p class="best-copy">Every tracked beach is currently closed for swimming. Check the individual cards before heading out.</p>
-        </div>
-      </div>
+      <p class="best-copy">All tracked beaches are currently closed for swimming.</p>
     `;
     return;
   }
 
-  const strip = statusStripForBeach(best);
+  const status = best.isSeasonalClosure ? best.seasonalClosureText || statusText(best) : statusText(best);
 
   bestBeachEl.innerHTML = `
-    <div class="best-card">
-      <div class="${strip.className}">${strip.text}</div>
-      <div class="best-card-body">
-        <div class="best-kicker">${best.name}</div>
-        <div class="best-metrics">
-          <span class="score-pill ${scoreClass(best.swimmingScore)}">Swim ${best.swimmingScore ?? '—'}/10 · ${scoreLabel(best.swimmingScore)}</span>
-          <span class="score-pill ${scoreClass(best.surfingScore)}">Surf ${best.surfingScore ?? '—'}/10 · ${scoreLabel(best.surfingScore)}</span>
-        </div>
-        <p class="best-copy">${best.isSeasonalClosure ? best.seasonalClosureText : (best.isClosedForSwimming ? 'Currently flagged closed on the child page.' : 'Best open all-round option in the current feed.')}</p>
-        <a class="best-link" href="${best.url}" target="_blank" rel="noreferrer">View beach report ↗</a>
-      </div>
+    <h3 class="best-name">${best.name}</h3>
+    <p class="best-copy">${status}</p>
+    <div class="best-metrics">
+      <span>Swim ${best.swimmingScore ?? '—'}/10 · ${scoreLabel(best.swimmingScore)}</span>
+      <span>Surf ${best.surfingScore ?? '—'}/10 · ${scoreLabel(best.surfingScore)}</span>
     </div>
+    <a class="best-link" href="${best.url}" target="_blank" rel="noreferrer">View beach report ↗</a>
   `;
+  bestBeachEl.querySelector('.best-link').before(createWeatherLozenges(best));
 }
 
 function renderCards(beaches) {
@@ -295,28 +306,7 @@ function renderCards(beaches) {
     node.querySelector('.swim-value').textContent = beach.swimmingScore ?? '—';
     node.querySelector('.surf-value').textContent = beach.surfingScore ?? '—';
     node.querySelector('.crowd-value').textContent = beach.crowdLevel ?? 'Unknown';
-    const airTempEl = node.querySelector('.temp-item-air');
-    const waterTempEl = node.querySelector('.temp-item-water');
-    const windEl = node.querySelector('.wind-item');
-
-    airTempEl.href = openMeteoDocsUrl(beach);
-    airTempEl.setAttribute('aria-label', `Open Open-Meteo air temperature chart for ${beach.name}`);
-    waterTempEl.href = openMeteoDocsUrl(beach);
-    waterTempEl.setAttribute('aria-label', `Open Open-Meteo water temperature source chart for ${beach.name}`);
-    windEl.href = nullschoolWindUrl(beach);
-    windEl.setAttribute('aria-label', `Open local wind map for ${beach.name}`);
-
-    node.querySelector('.air-temp-value').textContent = formatTemp(beach.airTemperatureC);
-    node.querySelector('.water-temp-value').textContent = formatTemp(beach.waterTemperatureC);
-    node.querySelector('.wind-value').textContent = formatWind(beach);
-
-    const windArrowEl = node.querySelector('.wind-arrow');
-    const flowDegrees = windFlowDegrees(beach.windDirectionDeg);
-    if (Number.isFinite(flowDegrees)) {
-      windArrowEl.style.transform = `rotate(${flowDegrees}deg)`;
-    } else {
-      windArrowEl.hidden = true;
-    }
+    node.querySelector('.card-footer').before(createWeatherLozenges(beach));
 
     const camUrl = beachCamLinks[beach.slug];
     if (camUrl) {
@@ -357,10 +347,11 @@ async function load() {
   renderBestBeach(payload.beaches);
   renderCards(payload.beaches);
 
-  generatedAtEl.textContent = new Date(payload.generatedAt).toLocaleString('en-AU', {
-    dateStyle: 'full',
+  const refreshedAt = new Date(payload.generatedAt).toLocaleString('en-AU', {
+    dateStyle: 'medium',
     timeStyle: 'short'
   });
+  generatedAtEl.textContent = `Last refreshed ${refreshedAt}`;
 
   sourceLinkEl.href = payload.source || 'https://newcastle.nsw.gov.au/explore/beaches';
 }
