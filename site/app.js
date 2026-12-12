@@ -4,7 +4,9 @@ const generatedAtEl = document.getElementById('generatedAt');
 const sourceLinkEl = document.getElementById('sourceLink');
 const mapStripEl = document.getElementById('mapStrip');
 const bestBeachEl = document.getElementById('bestBeach');
+const bestConnectorEl = document.getElementById('bestConnector');
 const template = document.getElementById('card-template');
+const beachLinksTemplate = document.getElementById('beach-links-template');
 const weatherTemplate = document.getElementById('weather-template');
 const filters = [...document.querySelectorAll('.filter')];
 
@@ -65,15 +67,15 @@ function statusText(beach) {
 function statusStripForBeach(beach) {
   if (beach.isSeasonalClosure) {
     const returnText = beach.seasonalReturnText ? ` - RETURNS ${beach.seasonalReturnText.toUpperCase()}` : '';
-    return { className: 'card-status card-status-seasonal', text: `CLOSED FOR WINTER${returnText}` };
+    return { tone: 'seasonal', text: `CLOSED FOR WINTER${returnText}` };
   }
   if (beach.isClosedForSwimming) {
-    return { className: 'card-status card-status-closed', text: '⚠️ CLOSED FOR SWIMMING' };
+    return { tone: 'closed', text: '⚠️ CLOSED FOR SWIMMING' };
   }
   if (isStrongOption(beach)) {
-    return { className: 'card-status card-status-strong', text: '✓ STRONG OPTION' };
+    return { tone: 'strong', text: '✓ STRONG OPTION' };
   }
-  return { className: 'card-status card-status-open', text: '○ OPEN' };
+  return { tone: 'open', text: '○ OPEN' };
 }
 
 function minutesSinceUpdate(lastUpdatedText) {
@@ -190,7 +192,7 @@ function filteredBeaches(beaches) {
   return beaches;
 }
 
-function renderMap(beaches) {
+function renderMap(beaches, best) {
   mapStripEl.innerHTML = '';
   const track = document.createElement('div');
   track.className = 'map-track';
@@ -200,6 +202,7 @@ function renderMap(beaches) {
     <div class="map-label south">South</div>
   `;
 
+  let bestDot;
   beaches.forEach((beach) => {
     const visual = beachVisuals[beach.slug] || { gradient: 'gradient-newcastle', position: 50, short: beach.name.slice(0, 3).toUpperCase() };
     const pin = document.createElement('a');
@@ -213,10 +216,38 @@ function renderMap(beaches) {
       <span class="map-dot"></span>
       <span class="map-mini ${visual.gradient}">${visual.short}</span>
     `;
+    if (beach === best) {
+      pin.classList.add('map-pin-best');
+      pin.setAttribute('aria-label', `${beach.name}, best swimming now`);
+      bestDot = pin.querySelector('.map-dot');
+    }
     track.appendChild(pin);
   });
 
   mapStripEl.appendChild(track);
+  return bestDot;
+}
+
+function connectBestBeach(dot) {
+  if (!dot) return;
+  const overview = bestConnectorEl.parentElement;
+  const updateConnector = () => {
+    const bounds = overview.getBoundingClientRect();
+    const pin = dot.getBoundingClientRect();
+    const card = bestBeachEl.getBoundingClientRect();
+    const startX = pin.left + pin.width / 2;
+    const endY = pin.top - 20;
+    bestConnectorEl.style.left = `${startX - bounds.left}px`;
+    bestConnectorEl.style.top = `${endY - bounds.top - overview.clientTop}px`;
+    bestConnectorEl.style.width = `${card.left - startX}px`;
+    bestConnectorEl.style.height = '20px';
+  };
+
+  updateConnector();
+  bestConnectorEl.hidden = false;
+  const observer = new ResizeObserver(updateConnector);
+  observer.observe(overview);
+  observer.observe(bestBeachEl);
 }
 
 function createWeatherLozenges(beach) {
@@ -248,9 +279,34 @@ function createWeatherLozenges(beach) {
   return weatherEl;
 }
 
-function renderBestBeach(beaches) {
-  const best = bestBeach(beaches);
+function createBeachLinks(beach) {
+  const footer = beachLinksTemplate.content.firstElementChild.cloneNode(true);
+  footer.querySelector('.card-report-link').href = beach.url;
+  const camLinkEl = footer.querySelector('.card-cam-link');
+  const camUrl = beachCamLinks[beach.slug];
+  if (camUrl) {
+    const provider = camProviderLabel(camUrl);
+    const paidIndicator = camRequiresPaidAccess(beach) ? ' $' : '';
+    camLinkEl.href = camUrl;
+    camLinkEl.textContent = `Live cam (${provider}${paidIndicator})`;
+    if (paidIndicator) {
+      camLinkEl.title = 'May require paid Surfline access';
+      camLinkEl.setAttribute('aria-label', `Live cam from ${provider}, may require paid access`);
+    }
+  } else {
+    camLinkEl.removeAttribute('href');
+    camLinkEl.removeAttribute('target');
+    camLinkEl.removeAttribute('rel');
+    camLinkEl.textContent = 'Live cam unavailable';
+    camLinkEl.classList.add('card-link-disabled');
+  }
+
+  return footer;
+}
+
+function renderBestBeach(best) {
   if (!best) {
+    delete bestBeachEl.dataset.status;
     bestBeachEl.innerHTML = `
       <p class="best-copy">All tracked beaches are currently closed for swimming.</p>
     `;
@@ -258,6 +314,7 @@ function renderBestBeach(beaches) {
   }
 
   const status = best.isSeasonalClosure ? best.seasonalClosureText || statusText(best) : statusText(best);
+  bestBeachEl.dataset.status = statusStripForBeach(best).tone;
 
   bestBeachEl.innerHTML = `
     <h3 class="best-name">${best.name}</h3>
@@ -266,9 +323,8 @@ function renderBestBeach(beaches) {
       <span>Swim ${best.swimmingScore ?? '—'}/10 · ${scoreLabel(best.swimmingScore)}</span>
       <span>Surf ${best.surfingScore ?? '—'}/10 · ${scoreLabel(best.surfingScore)}</span>
     </div>
-    <a class="best-link" href="${best.url}" target="_blank" rel="noreferrer">View beach report ↗</a>
   `;
-  bestBeachEl.querySelector('.best-link').before(createWeatherLozenges(best));
+  bestBeachEl.append(createWeatherLozenges(best), createBeachLinks(best));
 }
 
 function renderCards(beaches) {
@@ -276,10 +332,6 @@ function renderCards(beaches) {
 
   for (const beach of filteredBeaches(beaches)) {
     const node = template.content.firstElementChild.cloneNode(true);
-    const reportLinkEl = node.querySelector('.card-report-link');
-    const camLinkEl = node.querySelector('.card-cam-link');
-
-    reportLinkEl.href = beach.url;
     node.querySelector('.card-title').textContent = beach.name;
 
     const updatedEl = node.querySelector('.card-updated');
@@ -300,31 +352,13 @@ function renderCards(beaches) {
 
     const statusEl = node.querySelector('.card-status');
     const strip = statusStripForBeach(beach);
-    statusEl.className = strip.className;
+    statusEl.dataset.status = strip.tone;
     statusEl.textContent = strip.text;
 
     node.querySelector('.swim-value').textContent = beach.swimmingScore ?? '—';
     node.querySelector('.surf-value').textContent = beach.surfingScore ?? '—';
     node.querySelector('.crowd-value').textContent = beach.crowdLevel ?? 'Unknown';
-    node.querySelector('.card-footer').before(createWeatherLozenges(beach));
-
-    const camUrl = beachCamLinks[beach.slug];
-    if (camUrl) {
-      const provider = camProviderLabel(camUrl);
-      const paidIndicator = camRequiresPaidAccess(beach) ? ' $' : '';
-      camLinkEl.href = camUrl;
-      camLinkEl.textContent = `Live cam (${provider}${paidIndicator})`;
-      if (paidIndicator) {
-        camLinkEl.title = 'May require paid Surfline access';
-        camLinkEl.setAttribute('aria-label', `Live cam from ${provider}, may require paid access`);
-      }
-    } else {
-      camLinkEl.removeAttribute('href');
-      camLinkEl.removeAttribute('target');
-      camLinkEl.removeAttribute('rel');
-      camLinkEl.textContent = 'Live cam unavailable';
-      camLinkEl.classList.add('card-link-disabled');
-    }
+    node.querySelector('.card-body').append(createWeatherLozenges(beach), createBeachLinks(beach));
 
     cardsEl.appendChild(node);
   }
@@ -342,9 +376,11 @@ async function load() {
   const res = await fetch(`${basePath}/data/beaches.json`, { cache: 'no-store' });
   payload = await res.json();
 
+  const best = bestBeach(payload.beaches);
   renderStats(payload.beaches);
-  renderMap(payload.beaches);
-  renderBestBeach(payload.beaches);
+  const bestDot = renderMap(payload.beaches, best);
+  renderBestBeach(best);
+  connectBestBeach(bestDot);
   renderCards(payload.beaches);
 
   const refreshedAt = new Date(payload.generatedAt).toLocaleString('en-AU', {

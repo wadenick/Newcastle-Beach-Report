@@ -13,6 +13,7 @@
       <section class="hero">
         <div>
           <h1>Newcastle beach report</h1>
+          <p class="hero-tagline">A clearer view of swimming conditions for all City of Newcastle beaches.</p>
           <div class="report-meta">
             <p id="generatedAt" role="status">Loading latest report…</p>
             <p>Refreshes every 20 minutes (GitHub delays possible)</p>
@@ -30,6 +31,7 @@
       </section>
 
       <section class="overview-grid">
+        <div class="best-connector" id="bestConnector" aria-hidden="true" hidden></div>
         <section>
           <h2>Beach map</h2>
           <div class="map-strip" id="mapStrip"></div>
@@ -65,12 +67,15 @@
             <div class="score-line">Swim: <span class="swim-value"></span>/10</div>
             <div class="score-line">Surf: <span class="surf-value"></span>/10 • <span class="crowd-value"></span></div>
           </div>
-          <div class="card-footer">
-            <a class="card-link card-report-link" target="_blank" rel="noreferrer">View beach report</a>
-            <a class="card-link card-cam-link" target="_blank" rel="noreferrer">Live cam →</a>
-          </div>
         </div>
       </article>
+    </template>
+
+    <template id="beach-links-template">
+      <div class="card-footer">
+        <a class="card-link card-report-link" target="_blank" rel="noreferrer">View beach report</a>
+        <a class="card-link card-cam-link" target="_blank" rel="noreferrer">Live cam</a>
+      </div>
     </template>
 
     <template id="weather-template">
