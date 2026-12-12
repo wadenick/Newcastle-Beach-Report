@@ -163,11 +163,11 @@ body {
   pointer-events: none;
 }
 .map-track::before {
-  left: 14.7%;
+  left: calc(14.7% + 1px);
   bottom: 48px;
 }
 .map-track::after {
-  left: 16.9%;
+  left: calc(16.9% + 1px);
   bottom: 50px;
   height: 12px;
 }
