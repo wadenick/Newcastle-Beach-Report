@@ -24,7 +24,7 @@ body {
   padding: 20px 0 24px;
 }
 .hero-tagline {
-  margin: 10px 0 0;
+  margin: 16px 0 0;
   font-size: 1.05rem;
   line-height: 1.5;
 }
@@ -62,7 +62,6 @@ body {
   z-index: 1;
   border-top: 2px solid #c8eee1;
   border-left: 2px solid #c8eee1;
-  border-top-left-radius: 6px;
   pointer-events: none;
 }
 .overview-grid h2, .toolbar h2 { margin: 0; font-size: 1.35rem; }
@@ -109,7 +108,13 @@ body {
   min-height: 202px;
   overflow: hidden;
   border-radius: 8px;
-  background: #213b4c;
+  background:
+    linear-gradient(#327787, #327787) 19% 34% / 20px 3px no-repeat,
+    linear-gradient(#327787, #327787) 23% 38% / 12px 3px no-repeat,
+    linear-gradient(#327787, #327787) 50% 26% / 24px 3px no-repeat,
+    linear-gradient(#327787, #327787) 54% 30% / 12px 3px no-repeat,
+    linear-gradient(#327787, #327787) 83% 40% / 24px 3px no-repeat,
+    #173747;
   border: 1px solid rgba(255,255,255,0.08);
 }
 .map-coast {
@@ -118,9 +123,26 @@ body {
   right: 0;
   bottom: 0px;
   height: 95px;
-  background: linear-gradient(180deg, #d6c4a0, #b78d59);
-  clip-path: polygon(14.87% 43.94%, 24.72% 51.31%, 33.38% 43.18%, 37.1% 34.78%, 40.65% 46.43%, 46.67% 50.94%, 52.87% 45.22%, 57.64% 47.25%, 62.1% 59.44%, 73.34% 68.28%, 83.51% 74.23%, 88.95% 67.43%, 94.64% 72.85%, 100% 72.85%, 100% 100%, 0% 100%, 0% 75.75%, 12.31% 50.94%, 16.06% 59.44%, 19.81% 94.61%, 19.44% 69.51%);
-  box-shadow: inset 0 8px 20px rgba(255,255,255,0.18);
+  background: #e9ad66;
+  clip-path: polygon(
+    0 72%, 2% 72%, 2% 68%, 4% 68%, 4% 64%, 6% 64%,
+    6% 60%, 8% 60%, 8% 56%, 10% 56%, 10% 52%, 12% 52%,
+    12% 48%, 16% 48%, 16% 54%, 16.4% 54%, 16.4% 60%, 16.8% 60%,
+    16.8% 66%, 17.2% 66%, 17.2% 72%, 17.6% 72%, 17.6% 78%,
+    18% 78%, 18% 84%, 19.4% 84%, 19.4% 78%, 19% 78%, 19% 72%,
+    18.6% 72%, 18.6% 66%, 18.2% 66%, 18.2% 60%, 17.8% 60%,
+    17.8% 54%, 17.4% 54%, 17.4% 47%, 18% 47%, 18% 44%,
+    19% 44%, 19% 46%, 20% 46%, 20% 48%, 26% 48%, 26% 51%, 30% 51%,
+    30% 46%, 33% 46%, 33% 42%, 35% 42%, 35% 38%, 37% 38%,
+    37% 34%, 40% 34%, 40% 40%, 43% 40%, 43% 46%, 46% 46%,
+    46% 52%, 51% 52%, 51% 49%, 54% 49%, 54% 46%, 59% 46%,
+    59% 51%, 62% 51%, 62% 55%, 65% 55%, 65% 60%, 69% 60%,
+    69% 64%, 73% 64%, 73% 67%, 77% 67%, 77% 70%, 81% 70%,
+    81% 73%, 85% 73%, 85% 76%, 89% 76%, 89% 72%, 92% 72%,
+    92% 69%, 94% 69%, 94% 72%, 97% 72%, 97% 74%, 100% 74%,
+    100% 100%, 0 100%
+  );
+  border-bottom: 8px solid #ad6937;
 }
 .map-label {
   position: absolute;
@@ -145,13 +167,13 @@ body {
 .map-dot {
   width: 15px;
   height: 15px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.5);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+  border: 2px solid #102533;
 }
-.map-pin-open .map-dot { background: #048e60; }
+.map-pin-open .map-dot { background: #70c599; }
 .map-pin-best .map-dot { outline: 2px solid #c8eee1; }
-.map-pin-seasonal .map-dot { background: #d97706; }
+.map-pin-best .map-mini { background: #c8eee1; }
+.map-pin:is(:hover, :focus-visible) .map-mini { background: #fff4d8; }
+.map-pin-seasonal .map-dot { background: #f3b365; }
 .map-pin-closed .map-dot {
   background: none;
   display: flex;
@@ -172,13 +194,11 @@ body {
   white-space: nowrap;
 }
 .map-mini {
-  border-radius: 999px;
-  padding: 6px 10px;
-  color: white;
-  font-size: .72rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  padding: 5px 7px;
+  background: #f5e5bd;
+  color: #112737;
+  box-shadow: 0 3px #102533;
+  font: 700 .75rem ui-monospace, SFMono-Regular, monospace;
 }
 .best-card {
   display: flex;
@@ -363,12 +383,6 @@ body {
   color: var(--muted);
   background: rgba(255,255,255,0.04);
 }
-.gradient-stockton { background: linear-gradient(135deg, #164e63, #0ea5e9 58%, #cbd5e1); }
-.gradient-nobbys { background: linear-gradient(135deg, #1d4ed8, #38bdf8 55%, #fef3c7); }
-.gradient-newcastle { background: linear-gradient(135deg, #0f766e, #22d3ee 55%, #e2e8f0); }
-.gradient-bar { background: linear-gradient(135deg, #7c3aed, #60a5fa 55%, #fde68a); }
-.gradient-dixon { background: linear-gradient(135deg, #be123c, #fb7185 55%, #fbcfe8); }
-.gradient-merewether { background: linear-gradient(135deg, #0f766e, #10b981 55%, #fde68a); }
 
 @media (max-width: 980px) {
   .hero { flex-direction: column; align-items: start; }
@@ -383,5 +397,6 @@ body {
   .cards { grid-template-columns: 1fr; }
   .map-track { min-height: 260px; }
   .map-pin { bottom: 94px; }
+  .map-mini { padding-inline: 2px; }
   .map-name { writing-mode: vertical-rl; text-orientation: mixed; }
 }

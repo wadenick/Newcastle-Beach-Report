@@ -15,12 +15,12 @@ let currentFilter = 'all';
 let payload;
 
 const beachVisuals = {
-  'stockton-beach': { gradient: 'gradient-stockton', position: 8, short: 'STO', lat: -32.9095, lon: 151.7888 },
-  'nobbys-beach': { gradient: 'gradient-nobbys', position: 22, short: 'NOB', lat: -32.92406128826557, lon: 151.793648103071 },
-  'newcastle-beach': { gradient: 'gradient-newcastle', position: 42, short: 'NEW', lat: -32.93129415281589, lon: 151.78699887287783 },
-  'bar-beach': { gradient: 'gradient-bar', position: 64, short: 'BAR', lat: -32.943203455484685, lon: 151.7676184658081 },
-  'dixon-park-beach': { gradient: 'gradient-dixon', position: 74, short: 'DIX', lat: -32.947165607802646, lon: 151.76081316948907 },
-  'merewether-beach': { gradient: 'gradient-merewether', position: 83, short: 'MER', lat: -32.9489, lon: 151.758 }
+  'stockton-beach': { position: 8, short: 'STO', lat: -32.9095, lon: 151.7888 },
+  'nobbys-beach': { position: 22, short: 'NOB', lat: -32.92406128826557, lon: 151.793648103071 },
+  'newcastle-beach': { position: 42, short: 'NEW', lat: -32.93129415281589, lon: 151.78699887287783 },
+  'bar-beach': { position: 64, short: 'BAR', lat: -32.943203455484685, lon: 151.7676184658081 },
+  'dixon-park-beach': { position: 74, short: 'DIX', lat: -32.947165607802646, lon: 151.76081316948907 },
+  'merewether-beach': { position: 83, short: 'MER', lat: -32.9489, lon: 151.758 }
 };
 
 const beachCamLinks = {
@@ -205,7 +205,7 @@ function renderMap(beaches, best) {
 
   let bestDot;
   beaches.forEach((beach) => {
-    const visual = beachVisuals[beach.slug] || { gradient: 'gradient-newcastle', position: 50, short: beach.name.slice(0, 3).toUpperCase() };
+    const visual = beachVisuals[beach.slug] || { position: 50, short: beach.name.slice(0, 3).toUpperCase() };
     const pin = document.createElement('a');
     pin.href = beach.url;
     pin.target = '_blank';
@@ -215,7 +215,7 @@ function renderMap(beaches, best) {
     pin.style.left = `${visual.position}%`;
     pin.innerHTML = `
       <span class="map-dot"></span>
-      <span class="map-mini ${visual.gradient}">${visual.short}</span>
+      <span class="map-mini">${visual.short}</span>
     `;
     if (beach === best) {
       pin.classList.add('map-pin-best');
