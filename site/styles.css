@@ -263,7 +263,6 @@ body {
 }
 .best-card .card-link[href] {
   color: inherit;
-  font-size: 0.85em;
   text-decoration: underline;
   text-underline-offset: .2em;
 }
@@ -309,10 +308,13 @@ body {
   flex: 1;
 }
 .card-title { margin: 0 0 4px; font-size: 1.35rem; font-weight: 700; }
+.card-updated, .card-link {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
 .card-updated {
   margin: 0 0 12px;
   color: #64748b;
-  font-size: 0.82rem;
 }
 .stale-indicator {
   display: inline-flex;
@@ -403,14 +405,11 @@ body {
   gap: 12px;
 }
 .card-link {
-  font-size: 0.85rem;
-  font-weight: 600;
   color: #0f766e;
   text-decoration: none;
 }
 .card-link::after {
   content: " \2197";
-  font-size: 0.78rem;
 }
 .card-link:hover { text-decoration: underline; }
 .card-link-disabled {
