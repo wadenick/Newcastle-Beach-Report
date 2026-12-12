@@ -42,8 +42,9 @@ The workflow in `.github/workflows/update-and-deploy.yml`:
 
 - runs on every push to `main`
 - can be run manually
-- runs on a 10-minute schedule using GitHub Actions cron
-- rebuilds `site/data/beaches.json`
+- runs on a 20-minute schedule using GitHub Actions cron
+- refreshes council conditions and Open-Meteo weather independently, with separate timestamps
+- keeps the previous council snapshot on HTTP 403 and the previous weather readings if the weather refresh is incomplete
 - deploys the `site/` folder to GitHub Pages
 
 ## Where to customize the visuals

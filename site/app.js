@@ -1,6 +1,7 @@
 const cardsEl = document.getElementById('cards');
 const statsEl = document.getElementById('stats');
-const generatedAtEl = document.getElementById('generatedAt');
+const weatherUpdatedAtEl = document.getElementById('weatherUpdatedAt');
+const councilUpdatedAtEl = document.getElementById('councilUpdatedAt');
 const sourceLinkEl = document.getElementById('sourceLink');
 const mapStripEl = document.getElementById('mapStrip');
 const bestBeachEl = document.getElementById('bestBeach');
@@ -383,11 +384,18 @@ async function load() {
   connectBestBeach(bestDot);
   renderCards(payload.beaches);
 
-  const refreshedAt = new Date(payload.generatedAt).toLocaleString('en-AU', {
+  const dateFormat = new Intl.DateTimeFormat('en-AU', {
     dateStyle: 'medium',
-    timeStyle: 'short'
+    timeStyle: 'short',
+    timeZone: 'Australia/Sydney'
   });
-  generatedAtEl.textContent = `Last refreshed ${refreshedAt}`;
+  const weatherUpdatedAt = Date.parse(Object.hasOwn(payload, 'weatherUpdatedAt')
+    ? payload.weatherUpdatedAt : payload.generatedAt);
+  const councilUpdatedAt = Date.parse(payload.councilUpdatedAt ?? payload.generatedAt);
+  weatherUpdatedAtEl.textContent = Number.isFinite(weatherUpdatedAt)
+    ? `Weather updated ${dateFormat.format(weatherUpdatedAt)}` : 'Weather update unavailable';
+  councilUpdatedAtEl.textContent = Number.isFinite(councilUpdatedAt)
+    ? `Council data updated ${dateFormat.format(councilUpdatedAt)}` : 'Council update unavailable';
 
   sourceLinkEl.href = payload.source || 'https://newcastle.nsw.gov.au/explore/beaches';
 }
@@ -402,6 +410,7 @@ filters.forEach((button) => {
 });
 
 load().catch((error) => {
-  generatedAtEl.textContent = 'Failed to load latest report.';
+  weatherUpdatedAtEl.textContent = 'Weather update unavailable';
+  councilUpdatedAtEl.textContent = 'Council update unavailable';
   console.error(error);
 });

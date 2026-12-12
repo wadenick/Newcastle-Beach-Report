@@ -7,7 +7,11 @@ const INDEX_URL = `${BASE_URL}/explore/beaches`;
 const OUTPUT_DIR = path.resolve('site/data');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'beaches.json');
 const OPEN_METEO_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
-const COUNCIL_FORBIDDEN_EXIT_CODE = 3;
+const WEATHER_VALUES = ['airTemperatureC', 'waterTemperatureC', 'windSpeedKmh', 'windDirectionDeg'];
+const WEATHER_FIELDS = [
+  ...WEATHER_VALUES,
+  'temperatureSource', 'waterTemperatureSource', 'windSource'
+];
 
 class CouncilAccessForbidden extends Error {}
 
@@ -104,15 +108,7 @@ async function fetchBeachConditions(beach) {
     };
   } catch (error) {
     console.warn(`Weather lookup failed for ${beach.slug}: ${error.message}`);
-    return {
-      airTemperatureC: null,
-      waterTemperatureC: null,
-      windSpeedKmh: null,
-      windDirectionDeg: null,
-      temperatureSource: 'Open-Meteo',
-      waterTemperatureSource: 'Open-Meteo soil_temperature_54cm',
-      windSource: 'Open-Meteo wind_speed_10m/wind_direction_10m'
-    };
+    return null;
   }
 }
 
@@ -282,7 +278,7 @@ function parseChildPage(html, beach) {
   };
 }
 
-async function run() {
+async function scrapeCouncilBeaches() {
   const indexHtml = await fetchHtml(INDEX_URL);
   const indexText = clean(cheerio.load(indexHtml)('body').text());
 
@@ -291,7 +287,6 @@ async function run() {
       const summary = extractIndexSummary(indexText, beach.name);
       const childHtml = await fetchHtml(beach.url);
       const child = parseChildPage(childHtml, beach);
-      const conditions = await fetchBeachConditions(beach);
 
       const isClosed = child.isClosedForSwimming;
       const isSeasonalClosure = child.isSeasonalClosure ?? false;
@@ -310,14 +305,7 @@ async function run() {
         isSeasonalClosure,
         seasonalClosureText: child.seasonalClosureText ?? null,
         seasonalReturnText: child.seasonalReturnText ?? null,
-        lastUpdatedText: child.lastUpdatedText ?? summary.lastUpdatedText ?? null,
-        airTemperatureC: conditions.airTemperatureC,
-        waterTemperatureC: conditions.waterTemperatureC,
-        temperatureSource: conditions.temperatureSource,
-        waterTemperatureSource: conditions.waterTemperatureSource,
-        windSpeedKmh: conditions.windSpeedKmh,
-        windDirectionDeg: conditions.windDirectionDeg,
-        windSource: conditions.windSource
+        lastUpdatedText: child.lastUpdatedText ?? summary.lastUpdatedText ?? null
       };
     })
   );
@@ -329,10 +317,69 @@ async function run() {
     return a.name.localeCompare(b.name);
   });
 
+  return beaches;
+}
+
+async function readPreviousReport() {
+  try {
+    return JSON.parse(await fs.readFile(OUTPUT_FILE, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+async function refreshCouncil(previous) {
+  try {
+    const beaches = await scrapeCouncilBeaches();
+    return { beaches, updatedAt: new Date().toISOString() };
+  } catch (error) {
+    if (!(error instanceof CouncilAccessForbidden)) throw error;
+
+    const updatedAt = previous?.councilUpdatedAt ?? previous?.generatedAt;
+    if (!Number.isFinite(Date.parse(updatedAt)) || !previous?.beaches?.length) throw error;
+    console.warn('::warning::Council returned HTTP 403. Keeping the last successful council report.');
+    return { beaches: previous.beaches, updatedAt };
+  }
+}
+
+async function refreshWeather(previous) {
+  const readings = await Promise.all(BEACHES.map(fetchBeachConditions));
+  const complete = readings.every((reading) => WEATHER_VALUES
+    .every((field) => Number.isFinite(reading?.[field])));
+
+  if (complete) {
+    return {
+      bySlug: new Map(BEACHES.map((beach, index) => [beach.slug, readings[index]])),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  console.warn('::warning::Open-Meteo refresh incomplete. Keeping the last successful weather readings where available.');
+  const bySlug = new Map((previous?.beaches ?? []).map((beach) => [
+    beach.slug,
+    Object.fromEntries(WEATHER_FIELDS.map((field) => [field, beach[field] ?? null]))
+  ]));
+  const updatedAt = previous && Object.hasOwn(previous, 'weatherUpdatedAt')
+    ? previous.weatherUpdatedAt : previous?.generatedAt ?? null;
+  return { bySlug, updatedAt };
+}
+
+async function run() {
+  const previous = await readPreviousReport();
+  const [council, weather] = await Promise.all([
+    refreshCouncil(previous),
+    refreshWeather(previous)
+  ]);
   const payload = {
-    generatedAt: new Date().toISOString(),
+    generatedAt: council.updatedAt,
+    councilUpdatedAt: council.updatedAt,
+    weatherUpdatedAt: weather.updatedAt,
     source: INDEX_URL,
-    beaches
+    beaches: council.beaches.map((beach) => ({
+      ...beach,
+      ...weather.bySlug.get(beach.slug)
+    }))
   };
 
   await fs.mkdir(OUTPUT_DIR, { recursive: true });
@@ -342,5 +389,5 @@ async function run() {
 
 run().catch((error) => {
   console.error(error);
-  process.exit(error instanceof CouncilAccessForbidden ? COUNCIL_FORBIDDEN_EXIT_CODE : 1);
+  process.exit(1);
 });
