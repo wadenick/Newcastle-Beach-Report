@@ -3,7 +3,7 @@ import path from 'node:path';
 import * as cheerio from 'cheerio';
 
 const BASE_URL = 'https://newcastle.nsw.gov.au';
-const COUNCIL_FALLBACK_URL = 'https://www2.newcastle.nsw.gov.au';
+const COUNCIL_PRIMARY_URL = 'https://www2.newcastle.nsw.gov.au';
 const INDEX_URL = `${BASE_URL}/explore/beaches`;
 const OUTPUT_DIR = path.resolve('site/data');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'beaches.json');
@@ -13,8 +13,6 @@ const WEATHER_FIELDS = [
   ...WEATHER_VALUES,
   'temperatureSource', 'waterTemperatureSource', 'windSource'
 ];
-
-class CouncilAccessForbidden extends Error {}
 
 const BEACHES = [
   { slug: 'nobbys-beach', name: 'Nobbys Beach', url: `${BASE_URL}/explore/beaches/nobbys-beach`, lat: -32.92406128826557, lon: 151.793648103071 },
@@ -36,7 +34,6 @@ async function fetchHtml(url) {
       'accept-language': 'en-AU,en;q=0.9'
     }
   });
-  if (res.status === 403) throw new CouncilAccessForbidden(`Failed to fetch ${url}: 403`);
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
   return res.text();
 }
@@ -93,11 +90,11 @@ function pickHourlyNearTime(hourly, key, targetTime) {
 
 function parseBeachConditions(weather) {
   return {
-    airTemperatureC: pickCurrentOrHourly(weather?.current?.temperature_2m, weather?.hourly?.temperature_2m),
+    airTemperatureC: pickCurrentOrHourly(weather?.current?.apparent_temperature, weather?.hourly?.apparent_temperature),
     waterTemperatureC: pickHourlyNearTime(weather?.hourly, 'soil_temperature_54cm', weather?.current?.time),
     windSpeedKmh: pickCurrentOrHourly(weather?.current?.wind_speed_10m, weather?.hourly?.wind_speed_10m),
     windDirectionDeg: pickCurrentOrHourly(weather?.current?.wind_direction_10m, weather?.hourly?.wind_direction_10m),
-    temperatureSource: 'Open-Meteo',
+    temperatureSource: 'Open-Meteo apparent_temperature',
     waterTemperatureSource: 'Open-Meteo soil_temperature_54cm',
     windSource: 'Open-Meteo wind_speed_10m/wind_direction_10m'
   };
@@ -322,16 +319,16 @@ async function readPreviousReport() {
 
 async function refreshCouncil(previous) {
   try {
-    const beaches = await scrapeCouncilBeaches(BASE_URL);
+    const beaches = await scrapeCouncilBeaches(COUNCIL_PRIMARY_URL);
+    console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
     return { beaches, updatedAt: new Date().toISOString() };
   } catch (error) {
-    if (!(error instanceof CouncilAccessForbidden)) throw error;
-    console.warn('Council main site returned HTTP 403. Trying its public www2 site.');
+    console.warn(`Council www2 refresh failed. Trying the main site. ${error.message}`);
   }
 
   try {
-    const beaches = await scrapeCouncilBeaches(COUNCIL_FALLBACK_URL);
-    console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
+    const beaches = await scrapeCouncilBeaches(BASE_URL);
+    console.log('Refreshed council beach reports from newcastle.nsw.gov.au.');
     return { beaches, updatedAt: new Date().toISOString() };
   } catch (error) {
     const updatedAt = previous?.councilUpdatedAt ?? previous?.generatedAt;
@@ -345,8 +342,8 @@ async function refreshWeather(previous) {
   const params = new URLSearchParams({
     latitude: BEACHES.map((beach) => beach.lat).join(','),
     longitude: BEACHES.map((beach) => beach.lon).join(','),
-    current: 'temperature_2m,wind_speed_10m,wind_direction_10m',
-    hourly: 'soil_temperature_54cm,temperature_2m,wind_speed_10m,wind_direction_10m',
+    current: 'apparent_temperature,wind_speed_10m,wind_direction_10m',
+    hourly: 'soil_temperature_54cm,apparent_temperature,wind_speed_10m,wind_direction_10m',
     forecast_days: '1',
     timezone: 'Australia/Sydney'
   });

@@ -129,11 +129,11 @@ function formatCoord(value, digits = 3) {
   return Number(value).toFixed(digits);
 }
 
-function openMeteoDocsUrl(beach) {
+function openMeteoDocsUrl(beach, airVariable) {
   const coords = beachCoords(beach);
   const params = new URLSearchParams({
-    current: 'temperature_2m,wind_speed_10m',
-    hourly: 'temperature_2m,soil_temperature_54cm,wind_speed_10m',
+    current: `${airVariable},wind_speed_10m`,
+    hourly: `${airVariable},soil_temperature_54cm,wind_speed_10m`,
     forecast_days: '1',
     timezone: 'Australia/Sydney'
   });
@@ -265,9 +265,12 @@ function createWeatherLozenges(beach) {
   const waterTempEl = weatherEl.querySelector('.temp-item-water');
   const windEl = weatherEl.querySelector('.wind-item');
 
-  const temperatureUrl = openMeteoDocsUrl(beach);
+  const feelsLike = beach.temperatureSource === 'Open-Meteo apparent_temperature';
+  const airVariable = feelsLike ? 'apparent_temperature' : 'temperature_2m';
+  const temperatureUrl = openMeteoDocsUrl(beach, airVariable);
+  airTempEl.querySelector('.air-temp-label').textContent = feelsLike ? 'Feels like' : 'Air';
   airTempEl.href = temperatureUrl;
-  airTempEl.setAttribute('aria-label', `Open Open-Meteo air temperature chart for ${beach.name}`);
+  airTempEl.setAttribute('aria-label', `Open Open-Meteo ${feelsLike ? 'feels-like' : 'air'} temperature chart for ${beach.name}`);
   waterTempEl.href = temperatureUrl;
   waterTempEl.setAttribute('aria-label', `Open Open-Meteo water temperature source chart for ${beach.name}`);
   windEl.href = nullschoolWindUrl(beach);

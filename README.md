@@ -44,7 +44,8 @@ The workflow in `.github/workflows/update-and-deploy.yml`:
 - can be run manually
 - runs on a 20-minute schedule using GitHub Actions cron
 - refreshes council conditions and Open-Meteo weather independently, with separate timestamps
-- tries the council's public `www2.newcastle.nsw.gov.au` site if the main site returns HTTP 403, then keeps the previous council snapshot if the fallback also fails
+- tries the council's public `www2.newcastle.nsw.gov.au` site first, falls back to the main site, and keeps the previous council snapshot if both fail
+- displays Open-Meteo apparent temperature as “Feels like”
 - keeps the previous weather readings if the weather refresh is incomplete
 - deploys the `site/` folder to GitHub Pages
 
