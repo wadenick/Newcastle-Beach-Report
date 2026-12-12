@@ -1,7 +1,5 @@
 const cardsEl = document.getElementById('cards');
 const statsEl = document.getElementById('stats');
-const weatherUpdatedAtEl = document.getElementById('weatherUpdatedAt');
-const councilUpdatedAtEl = document.getElementById('councilUpdatedAt');
 const sourceLinkEl = document.getElementById('sourceLink');
 const mapStripEl = document.getElementById('mapStrip');
 const bestBeachEl = document.getElementById('bestBeach');
@@ -71,12 +69,12 @@ function statusStripForBeach(beach) {
     return { tone: 'seasonal', text: `CLOSED FOR WINTER${returnText}` };
   }
   if (beach.isClosedForSwimming) {
-    return { tone: 'closed', text: '⚠️ CLOSED FOR SWIMMING' };
+    return { tone: 'closed', text: 'CLOSED FOR SWIMMING' };
   }
   if (isStrongOption(beach)) {
-    return { tone: 'strong', text: '✓ STRONG OPTION' };
+    return { tone: 'strong', text: 'STRONG OPTION' };
   }
-  return { tone: 'open', text: '○ OPEN' };
+  return { tone: 'open', text: 'OPEN' };
 }
 
 function minutesSinceUpdate(lastUpdatedText) {
@@ -210,17 +208,18 @@ function renderMap(beaches, best) {
     pin.href = beach.url;
     pin.target = '_blank';
     pin.rel = 'noreferrer';
-    const pinStatus = beach.isSeasonalClosure ? 'map-pin-seasonal' : (beach.isClosedForSwimming ? 'map-pin-closed' : 'map-pin-open');
-    pin.className = `map-pin ${pinStatus}`;
+    const { tone, text } = statusStripForBeach(beach);
+    pin.className = 'map-pin';
+    pin.dataset.status = tone;
+    pin.setAttribute('aria-label', `${beach.name}, ${text.toLowerCase()}${beach === best ? ', best swimming now' : ''}`);
     pin.style.left = `${visual.position}%`;
     pin.innerHTML = `
-      <span class="map-dot"></span>
+      <span class="status-square" aria-hidden="true"></span>
       <span class="map-mini">${visual.short}</span>
     `;
     if (beach === best) {
       pin.classList.add('map-pin-best');
-      pin.setAttribute('aria-label', `${beach.name}, best swimming now`);
-      bestDot = pin.querySelector('.map-dot');
+      bestDot = pin.querySelector('.status-square');
     }
     track.appendChild(pin);
   });
@@ -354,7 +353,7 @@ function renderCards(beaches) {
     const statusEl = node.querySelector('.card-status');
     const strip = statusStripForBeach(beach);
     statusEl.dataset.status = strip.tone;
-    statusEl.textContent = strip.text;
+    statusEl.querySelector('.card-status-text').textContent = strip.text;
 
     node.querySelector('.swim-value').textContent = beach.swimmingScore ?? '—';
     node.querySelector('.surf-value').textContent = beach.surfingScore ?? '—';
@@ -384,19 +383,6 @@ async function load() {
   connectBestBeach(bestDot);
   renderCards(payload.beaches);
 
-  const dateFormat = new Intl.DateTimeFormat('en-AU', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Australia/Sydney'
-  });
-  const weatherUpdatedAt = Date.parse(Object.hasOwn(payload, 'weatherUpdatedAt')
-    ? payload.weatherUpdatedAt : payload.generatedAt);
-  const councilUpdatedAt = Date.parse(payload.councilUpdatedAt ?? payload.generatedAt);
-  weatherUpdatedAtEl.textContent = Number.isFinite(weatherUpdatedAt)
-    ? `Weather updated ${dateFormat.format(weatherUpdatedAt)}` : 'Weather update unavailable';
-  councilUpdatedAtEl.textContent = Number.isFinite(councilUpdatedAt)
-    ? `Council data updated ${dateFormat.format(councilUpdatedAt)}` : 'Council update unavailable';
-
   sourceLinkEl.href = payload.source || 'https://newcastle.nsw.gov.au/explore/beaches';
 }
 
@@ -410,7 +396,6 @@ filters.forEach((button) => {
 });
 
 load().catch((error) => {
-  weatherUpdatedAtEl.textContent = 'Weather update unavailable';
-  councilUpdatedAtEl.textContent = 'Council update unavailable';
+  cardsEl.textContent = 'Beach conditions could not be loaded.';
   console.error(error);
 });

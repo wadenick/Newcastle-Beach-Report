@@ -164,27 +164,36 @@ body {
   gap: 6px;
   text-decoration: none;
 }
-.map-dot {
+.status-square {
+  position: relative;
+  display: inline-block;
   width: 15px;
   height: 15px;
-  border: 2px solid #102533;
+  flex: none;
+  border: 2px solid var(--status-square-ink, #fff);
+  background: var(--status-square-color, var(--status-color));
 }
-.map-pin-open .map-dot { background: #70c599; }
-.map-pin-best .map-dot { outline: 2px solid #c8eee1; }
+.card-status[data-status="open"] .status-square,
+.card-status[data-status="strong"] .status-square { background: transparent; }
+.map-pin-best .status-square { outline: 2px solid #c8eee1; }
 .map-pin-best .map-mini { background: #c8eee1; }
 .map-pin:is(:hover, :focus-visible) .map-mini { background: #fff4d8; }
-.map-pin-seasonal .map-dot { background: #f3b365; }
-.map-pin-closed .map-dot {
-  background: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-}.map-pin-closed .map-dot::before {
-  content: "⚠️";
-  font-size: 12px;
-  line-height: 1;
-  margin-top: 1px;
+.status-square::before {
+  position: absolute;
+  inset: 1px;
+  background: var(--status-square-ink, #fff);
+}
+[data-status="strong"] .status-square::before {
+  content: "";
+  clip-path: polygon(0 45%, 22% 45%, 22% 67%, 44% 67%, 44% 45%, 66% 45%, 66% 23%, 88% 23%, 88% 0, 100% 0, 100% 45%, 77% 45%, 77% 67%, 55% 67%, 55% 89%, 22% 89%, 22% 67%, 0 67%);
+}
+[data-status="seasonal"] .status-square::before {
+  content: "";
+  inset: 4px 2px;
+}
+[data-status="closed"] .status-square::before {
+  content: "";
+  clip-path: polygon(0 0, 22% 0, 22% 22%, 44% 22%, 44% 44%, 56% 44%, 56% 22%, 78% 22%, 78% 0, 100% 0, 100% 22%, 78% 22%, 78% 44%, 56% 44%, 56% 56%, 78% 56%, 78% 78%, 100% 78%, 100% 100%, 78% 100%, 78% 78%, 56% 78%, 56% 56%, 44% 56%, 44% 78%, 22% 78%, 22% 100%, 0 100%, 0 78%, 22% 78%, 22% 56%, 44% 56%, 44% 44%, 22% 44%, 22% 22%, 0 22%);
 }
 .map-name {
   font-size: .78rem;
@@ -249,6 +258,10 @@ body {
   flex-direction: column;
 }
 .card-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 12px 16px;
   font-size: 0.85rem;
   font-weight: 700;
@@ -256,9 +269,13 @@ body {
   text-align: center;
   border-bottom: 1px solid rgba(15,23,42,0.08);
 }
-.card-status { background: var(--status-color); color: #fff; }
-[data-status="closed"] { --status-color: #dc2626dd; }
-[data-status="seasonal"] { --status-color: #d97706dd; }
+.card-status { background: var(--status-color); color: var(--status-square-ink, #fff); }
+[data-status="closed"] { --status-color: #dc2626dd; --status-square-color: #9f2732; }
+[data-status="seasonal"] {
+  --status-color: #d97706dd;
+  --status-square-color: #f3b365;
+  --status-square-ink: #312000;
+}
 [data-status="open"] { --status-color: #1bb381dd; }
 [data-status="strong"] { --status-color: #048e60dd; }
 .card-body {
