@@ -307,7 +307,7 @@ body {
 .card-updated {
   margin: 0 0 12px;
   color: #64748b;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
 }
 .stale-indicator {
   display: inline-flex;
