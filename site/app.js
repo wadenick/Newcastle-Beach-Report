@@ -231,22 +231,31 @@ function renderMap(beaches, best) {
 function connectBestBeach(dot) {
   if (!dot) return;
   const overview = bestConnectorEl.parentElement;
+  const path = bestConnectorEl.querySelector('path');
+  const mapPin = dot.closest('.map-pin');
   const updateConnector = () => {
     const bounds = overview.getBoundingClientRect();
-    const pin = dot.getBoundingClientRect();
+    const dotBounds = dot.getBoundingClientRect();
     const card = bestBeachEl.getBoundingClientRect();
-    const startX = pin.left + pin.width / 2;
-    const endY = pin.top - 20;
-    bestConnectorEl.style.left = `${startX - bounds.left}px`;
-    bestConnectorEl.style.top = `${endY - bounds.top - overview.clientTop}px`;
-    bestConnectorEl.style.width = `${card.left - startX}px`;
-    bestConnectorEl.style.height = '20px';
+    const top = bounds.top + overview.clientTop;
+    const startX = dotBounds.left + dotBounds.width / 2 - bounds.left;
+    if (card.left > dotBounds.right) {
+      const startY = dotBounds.top - top;
+      path.setAttribute('d', `M ${startX} ${startY} v -20 H ${card.left - bounds.left}`);
+      return;
+    }
+
+    const startY = mapPin.getBoundingClientRect().bottom - top;
+    const gapY = (mapStripEl.getBoundingClientRect().bottom + bestBeachEl.parentElement.getBoundingClientRect().top) / 2 - top;
+    const endX = card.right - bounds.left - 16;
+    path.setAttribute('d', `M ${startX} ${startY} V ${gapY} H ${endX} V ${card.top - top}`);
   };
 
   updateConnector();
-  bestConnectorEl.hidden = false;
+  bestConnectorEl.removeAttribute('hidden');
   const observer = new ResizeObserver(updateConnector);
   observer.observe(overview);
+  observer.observe(mapStripEl);
   observer.observe(bestBeachEl);
 }
 
