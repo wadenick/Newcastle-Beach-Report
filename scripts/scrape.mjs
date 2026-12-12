@@ -3,6 +3,7 @@ import path from 'node:path';
 import * as cheerio from 'cheerio';
 
 const BASE_URL = 'https://newcastle.nsw.gov.au';
+const COUNCIL_FALLBACK_URL = 'https://www2.newcastle.nsw.gov.au';
 const INDEX_URL = `${BASE_URL}/explore/beaches`;
 const OUTPUT_DIR = path.resolve('site/data');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'beaches.json');
@@ -268,14 +269,14 @@ function parseChildPage(html, beach) {
   };
 }
 
-async function scrapeCouncilBeaches() {
-  const indexHtml = await fetchHtml(INDEX_URL);
+async function scrapeCouncilBeaches(origin) {
+  const indexHtml = await fetchHtml(new URL('/explore/beaches', origin));
   const indexText = clean(cheerio.load(indexHtml)('body').text());
 
   const beaches = await Promise.all(
     BEACHES.map(async (beach) => {
       const summary = extractIndexSummary(indexText, beach.name);
-      const childHtml = await fetchHtml(beach.url);
+      const childHtml = await fetchHtml(new URL(new URL(beach.url).pathname, origin));
       const child = parseChildPage(childHtml, beach);
 
       const isClosed = child.isClosedForSwimming;
@@ -321,14 +322,21 @@ async function readPreviousReport() {
 
 async function refreshCouncil(previous) {
   try {
-    const beaches = await scrapeCouncilBeaches();
+    const beaches = await scrapeCouncilBeaches(BASE_URL);
     return { beaches, updatedAt: new Date().toISOString() };
   } catch (error) {
     if (!(error instanceof CouncilAccessForbidden)) throw error;
+    console.warn('Council main site returned HTTP 403. Trying its public www2 site.');
+  }
 
+  try {
+    const beaches = await scrapeCouncilBeaches(COUNCIL_FALLBACK_URL);
+    console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
+    return { beaches, updatedAt: new Date().toISOString() };
+  } catch (error) {
     const updatedAt = previous?.councilUpdatedAt ?? previous?.generatedAt;
-    if (!Number.isFinite(Date.parse(updatedAt)) || !previous?.beaches?.length) throw error;
-    console.warn('::warning::Council returned HTTP 403. Keeping the last successful council report.');
+    if (!Number.isFinite(Date.parse(updatedAt)) || !Array.isArray(previous?.beaches) || !previous.beaches.length) throw error;
+    console.warn(`::warning::Council fallback failed. Keeping the last successful council report. ${error.message}`);
     return { beaches: previous.beaches, updatedAt };
   }
 }
