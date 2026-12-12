@@ -16,6 +16,16 @@ body {
   color: var(--text);
 }
 .shell { max-width: 1240px; margin: 0 auto; padding: 24px; }
+main.shell { padding-bottom: 0; }
+.shell.site-footer {
+  padding-block: 28px 32px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.site-footer hr { margin: 0 0 16px; border: 0; border-top: 1px solid var(--border); }
+.site-footer a { color: inherit; text-underline-offset: 0.15em; }
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--text); }
 .hero {
   display: flex;
   gap: 24px;
@@ -435,7 +445,8 @@ body {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
-  .shell { padding: 16px; }
+  .shell { padding-inline: 16px; }
+  main.shell { padding-top: 16px; }
   .toolbar { flex-direction: column; align-items: start; gap: 12px; }
   .cards { grid-template-columns: 1fr; }
   .map-track { min-height: 260px; }
