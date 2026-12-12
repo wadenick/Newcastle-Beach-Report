@@ -90,26 +90,16 @@ function pickHourlyNearTime(hourly, key, targetTime) {
   return best;
 }
 
-async function fetchBeachConditions(beach) {
-  const weatherUrl =
-    `${OPEN_METEO_WEATHER_URL}?latitude=${beach.lat}&longitude=${beach.lon}` +
-    '&current=temperature_2m,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,soil_temperature_54cm,wind_speed_10m,wind_direction_10m&forecast_days=1&timezone=Australia%2FSydney';
-
-  try {
-    const weather = await fetchJson(weatherUrl);
-    return {
-      airTemperatureC: pickCurrentOrHourly(weather?.current?.temperature_2m, weather?.hourly?.temperature_2m),
-      waterTemperatureC: pickHourlyNearTime(weather?.hourly, 'soil_temperature_54cm', weather?.current?.time),
-      windSpeedKmh: pickCurrentOrHourly(weather?.current?.wind_speed_10m, weather?.hourly?.wind_speed_10m),
-      windDirectionDeg: pickCurrentOrHourly(weather?.current?.wind_direction_10m, weather?.hourly?.wind_direction_10m),
-      temperatureSource: 'Open-Meteo',
-      waterTemperatureSource: 'Open-Meteo soil_temperature_54cm',
-      windSource: 'Open-Meteo wind_speed_10m/wind_direction_10m'
-    };
-  } catch (error) {
-    console.warn(`Weather lookup failed for ${beach.slug}: ${error.message}`);
-    return null;
-  }
+function parseBeachConditions(weather) {
+  return {
+    airTemperatureC: pickCurrentOrHourly(weather?.current?.temperature_2m, weather?.hourly?.temperature_2m),
+    waterTemperatureC: pickHourlyNearTime(weather?.hourly, 'soil_temperature_54cm', weather?.current?.time),
+    windSpeedKmh: pickCurrentOrHourly(weather?.current?.wind_speed_10m, weather?.hourly?.wind_speed_10m),
+    windDirectionDeg: pickCurrentOrHourly(weather?.current?.wind_direction_10m, weather?.hourly?.wind_direction_10m),
+    temperatureSource: 'Open-Meteo',
+    waterTemperatureSource: 'Open-Meteo soil_temperature_54cm',
+    windSource: 'Open-Meteo wind_speed_10m/wind_direction_10m'
+  };
 }
 
 function extractIndexSummary(indexText, beachName) {
@@ -344,15 +334,28 @@ async function refreshCouncil(previous) {
 }
 
 async function refreshWeather(previous) {
-  const readings = await Promise.all(BEACHES.map(fetchBeachConditions));
-  const complete = readings.every((reading) => WEATHER_VALUES
-    .every((field) => Number.isFinite(reading?.[field])));
-
-  if (complete) {
-    return {
-      bySlug: new Map(BEACHES.map((beach, index) => [beach.slug, readings[index]])),
-      updatedAt: new Date().toISOString()
-    };
+  const params = new URLSearchParams({
+    latitude: BEACHES.map((beach) => beach.lat).join(','),
+    longitude: BEACHES.map((beach) => beach.lon).join(','),
+    current: 'temperature_2m,wind_speed_10m,wind_direction_10m',
+    hourly: 'soil_temperature_54cm,temperature_2m,wind_speed_10m,wind_direction_10m',
+    forecast_days: '1',
+    timezone: 'Australia/Sydney'
+  });
+  try {
+    const response = await fetchJson(`${OPEN_METEO_WEATHER_URL}?${params}`);
+    if (!Array.isArray(response) || response.length !== BEACHES.length) {
+      throw new Error('Unexpected number of Open-Meteo locations');
+    }
+    const readings = response.map(parseBeachConditions);
+    if (readings.every((reading) => WEATHER_VALUES.every((field) => Number.isFinite(reading[field])))) {
+      return {
+        bySlug: new Map(BEACHES.map((beach, index) => [beach.slug, readings[index]])),
+        updatedAt: new Date().toISOString()
+      };
+    }
+  } catch (error) {
+    console.warn(`Weather lookup failed: ${error.message}`);
   }
 
   console.warn('::warning::Open-Meteo refresh incomplete. Keeping the last successful weather readings where available.');
