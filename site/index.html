@@ -87,8 +87,15 @@
     <template id="weather-template">
       <div class="card-temps">
         <a class="temp-item temp-link temp-item-air" target="_blank" rel="noreferrer"><span class="air-temp-label"></span> <span class="air-temp-value"></span></a>
-        <a class="temp-item temp-link temp-item-water" target="_blank" rel="noreferrer">Water <span class="water-temp-value"></span></a>
-        <a class="temp-item temp-link wind-item" target="_blank" rel="noreferrer">Wind <span class="wind-arrow" aria-hidden="true">↑</span> <span class="wind-value"></span></a>
+        <a class="temp-item temp-link temp-item-water" target="_blank" rel="noreferrer">
+          <svg width="20" height="12" viewBox="0 0 20 12" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M3 3c-1 1.5-2.5 3.2-2.5 4.5a2.5 2.5 0 0 0 5 0C5.5 6.2 4 4.5 3 3Z"/>
+            <path d="M10 1c-1 1.5-2.5 3.2-2.5 4.5a2.5 2.5 0 0 0 5 0C12.5 4.2 11 2.5 10 1Z"/>
+            <path d="M17 3c-1 1.5-2.5 3.2-2.5 4.5a2.5 2.5 0 0 0 5 0C19.5 6.2 18 4.5 17 3Z"/>
+          </svg>
+          <span class="water-temp-value"></span>
+        </a>
+        <a class="temp-item temp-link wind-item" target="_blank" rel="noreferrer"><span class="wind-arrow" aria-hidden="true">↑</span> <span class="wind-value"></span></a>
       </div>
     </template>
 
