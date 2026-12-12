@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-12-09T11:01:50.788Z",
   "councilUpdatedAt": "2026-12-09T11:01:50.788Z",
-  "weatherUpdatedAt": "2026-12-12T04:24:14.956Z",
+  "weatherUpdatedAt": "2026-12-12T04:30:01.255Z",
   "source": "https://newcastle.nsw.gov.au/explore/beaches",
   "beaches": [
     {
@@ -24,8 +24,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     },
     {
@@ -48,8 +48,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     },
     {
@@ -72,8 +72,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     },
     {
@@ -96,8 +96,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     },
     {
@@ -120,8 +120,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     },
     {
@@ -144,8 +144,8 @@
       "waterTemperatureC": 23.1,
       "temperatureSource": "Open-Meteo",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
-      "windSpeedKmh": 12.9,
-      "windDirectionDeg": 110,
+      "windSpeedKmh": 13.4,
+      "windDirectionDeg": 102,
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
     }
   ]
