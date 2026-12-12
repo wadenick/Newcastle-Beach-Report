@@ -14,7 +14,7 @@ let payload;
 
 const beachVisuals = {
   'stockton-beach': { position: 8, short: 'STO', lat: -32.9095, lon: 151.7888 },
-  'nobbys-beach': { position: 22, short: 'NOB', lat: -32.92406128826557, lon: 151.793648103071 },
+  'nobbys-beach': { position: 23, short: 'NOB', lat: -32.92406128826557, lon: 151.793648103071 },
   'newcastle-beach': { position: 42, short: 'NEW', lat: -32.93129415281589, lon: 151.78699887287783 },
   'bar-beach': { position: 64, short: 'BAR', lat: -32.943203455484685, lon: 151.7676184658081 },
   'dixon-park-beach': { position: 74, short: 'DIX', lat: -32.947165607802646, lon: 151.76081316948907 },
