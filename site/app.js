@@ -155,13 +155,28 @@ function nullschoolWindUrl(beach) {
   return `https://earth.nullschool.net/#current/wind/surface/level/orthographic=${lon},${lat},9533/loc=${lon},${lat}`;
 }
 
-function bestBeach(beaches) {
-  const openBeaches = beaches.filter((beach) => !beach.isClosedForSwimming);
-  if (!openBeaches.length) return null;
+const observationDateFormat = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'Australia/Sydney',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric'
+});
 
-  return [...openBeaches].sort((a, b) => {
-    return (b.swimmingScore ?? -1) - (a.swimmingScore ?? -1) || (b.surfingScore ?? -1) - (a.surfingScore ?? -1);
-  })[0];
+function councilObservation(beach) {
+  return beach.lastUpdatedText?.replace(/^.*?\bago\s*(?:[·-]\s*)?/i, '') ?? '';
+}
+
+function rankedSwimmingBeaches(beaches, now = new Date()) {
+  const today = observationDateFormat.format(now);
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  return beaches.filter((beach) => {
+    const date = councilObservation(beach).match(/\b(\d{1,2})\s+([a-z]{3,})\s+(\d{4})$/i);
+    if (!date || beach.isClosedForSwimming || beach.isSeasonalClosure || !Number.isFinite(beach.swimmingScore)) {
+      return false;
+    }
+    const month = months.indexOf(date[2].slice(0, 3).toLowerCase()) + 1;
+    return `${date[1].padStart(2, '0')}/${String(month).padStart(2, '0')}/${date[3]}` === today;
+  }).sort((a, b) => b.swimmingScore - a.swimmingScore || (b.surfingScore ?? -1) - (a.surfingScore ?? -1));
 }
 
 function renderStats(beaches) {
@@ -184,9 +199,7 @@ function renderStats(beaches) {
 function filteredBeaches(beaches) {
   if (currentFilter === 'closed') return beaches.filter((b) => b.isClosedForSwimming);
   if (currentFilter === 'best') {
-    return [...beaches]
-      .filter((b) => !b.isClosedForSwimming)
-      .sort((a, b) => (b.swimmingScore ?? -1) - (a.swimmingScore ?? -1) || (b.surfingScore ?? -1) - (a.surfingScore ?? -1));
+    return rankedSwimmingBeaches(beaches);
   }
   return beaches;
 }
@@ -211,7 +224,7 @@ function renderMap(beaches, best) {
     const { tone, text } = statusStripForBeach(beach);
     pin.className = 'map-pin';
     pin.dataset.status = tone;
-    pin.setAttribute('aria-label', `${beach.name}, ${text.toLowerCase()}${beach === best ? ', best swimming now' : ''}`);
+    pin.setAttribute('aria-label', `${beach.name}, ${text.toLowerCase()}${beach === best ? ', top swim in today’s reports' : ''}`);
     pin.style.left = `${visual.position}%`;
     pin.innerHTML = `
       <span class="status-square" aria-hidden="true"></span>
@@ -320,7 +333,7 @@ function renderBestBeach(best) {
   if (!best) {
     delete bestBeachEl.dataset.status;
     bestBeachEl.innerHTML = `
-      <p class="best-copy">All tracked beaches are currently closed for swimming.</p>
+      <p class="best-copy">No open beach has a swimming score in today’s council reports.</p>
     `;
     return;
   }
@@ -336,6 +349,10 @@ function renderBestBeach(best) {
       <span>Surf ${best.surfingScore ?? '—'}/10 · ${scoreLabel(best.surfingScore)}</span>
     </div>
   `;
+  const observation = document.createElement('p');
+  observation.className = 'best-copy';
+  observation.textContent = `Council observation: ${councilObservation(best)}`;
+  bestBeachEl.append(observation);
   bestBeachEl.append(createWeatherLozenges(best), createBeachLinks(best));
 }
 
@@ -376,7 +393,12 @@ function renderCards(beaches) {
   }
 
   if (!cardsEl.children.length) {
-    cardsEl.innerHTML = '<div class="empty-state">No beaches match this filter right now.</div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = currentFilter === 'best'
+      ? 'No open beach has a swimming score in today’s council reports.'
+      : 'No beaches match this filter right now.';
+    cardsEl.append(empty);
   }
 }
 
@@ -388,7 +410,7 @@ async function load() {
   const res = await fetch(`${basePath}/data/beaches.json`, { cache: 'no-store' });
   payload = await res.json();
 
-  const best = bestBeach(payload.beaches);
+  const [best] = rankedSwimmingBeaches(payload.beaches);
   renderStats(payload.beaches);
   const bestDot = renderMap(payload.beaches, best);
   renderBestBeach(best);
