@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16T10:55:25.863Z",
-  "councilUpdatedAt": "2026-12-16T10:55:25.863Z",
-  "weatherUpdatedAt": "2026-12-16T10:55:23.624Z",
+  "generatedAt": "2026-12-16T11:15:24.994Z",
+  "councilUpdatedAt": "2026-12-16T11:15:24.994Z",
+  "weatherUpdatedAt": "2026-12-16T11:15:22.280Z",
   "source": "https://newcastle.nsw.gov.au/explore/beaches",
   "beaches": [
     {
@@ -22,8 +22,8 @@
       "lastUpdatedText": "7 hours ago 2.45pm - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
@@ -46,8 +46,8 @@
       "lastUpdatedText": "14 hours ago 7.30am - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
@@ -70,8 +70,8 @@
       "lastUpdatedText": "13 hours ago 8.16am - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
@@ -94,8 +94,8 @@
       "lastUpdatedText": "5 hours ago 4.37pm - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
@@ -118,8 +118,8 @@
       "lastUpdatedText": "8 hours ago 1.41pm - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
@@ -142,8 +142,8 @@
       "lastUpdatedText": "5 hours ago 4.30pm - 16 Dec 2026",
       "airTemperatureC": 24.2,
       "waterTemperatureC": 23.1,
-      "windSpeedKmh": 15.7,
-      "windDirectionDeg": 85,
+      "windSpeedKmh": 15.2,
+      "windDirectionDeg": 84,
       "temperatureSource": "Open-Meteo apparent_temperature",
       "waterTemperatureSource": "Open-Meteo soil_temperature_54cm",
       "windSource": "Open-Meteo wind_speed_10m/wind_direction_10m"
