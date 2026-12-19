@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T14:55:39.205Z",
-  "councilUpdatedAt": "2026-12-19T14:55:39.205Z",
-  "weatherUpdatedAt": "2026-12-19T14:55:37.099Z",
+  "generatedAt": "2026-12-19T15:15:31.581Z",
+  "councilUpdatedAt": "2026-12-19T15:15:31.581Z",
+  "weatherUpdatedAt": "2026-12-19T15:15:27.842Z",
   "source": "https://newcastle.nsw.gov.au/explore/beaches",
   "beaches": [
     {
@@ -43,7 +43,7 @@
       "isSeasonalClosure": false,
       "seasonalClosureText": null,
       "seasonalReturnText": null,
-      "lastUpdatedText": "16 hours ago 9.14am - 19 Dec 2026",
+      "lastUpdatedText": "17 hours ago 9.14am - 19 Dec 2026",
       "airTemperatureC": 20.5,
       "waterTemperatureC": 23,
       "windSpeedKmh": 9.6,
@@ -67,7 +67,7 @@
       "isSeasonalClosure": false,
       "seasonalClosureText": null,
       "seasonalReturnText": null,
-      "lastUpdatedText": "9 hours ago 4.00pm - 19 Dec 2026",
+      "lastUpdatedText": "10 hours ago 4.00pm - 19 Dec 2026",
       "airTemperatureC": 20.5,
       "waterTemperatureC": 23,
       "windSpeedKmh": 9.6,
