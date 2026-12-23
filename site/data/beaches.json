@@ -1,9 +1,9 @@
 {
   "generatedAt": "2026-12-23T02:55:53.515Z",
   "councilUpdatedAt": "2026-12-23T02:55:53.515Z",
-  "councilRefreshStatus": "success",
-  "councilCheckedAt": "2026-12-23T02:55:53.938Z",
-  "weatherUpdatedAt": "2026-12-23T02:55:53.938Z",
+  "councilRefreshStatus": "failed",
+  "councilCheckedAt": "2026-12-23T02:56:45.258Z",
+  "weatherUpdatedAt": "2026-12-23T02:56:45.076Z",
   "source": "https://newcastle.nsw.gov.au/explore/beaches",
   "beaches": [
     {
