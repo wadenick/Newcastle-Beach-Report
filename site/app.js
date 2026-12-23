@@ -403,7 +403,8 @@ function renderReport() {
   const fresh = payload.beaches.filter(beach => observationIsFresh(beach)).length;
   const warning = document.getElementById('freshnessWarning');
   const unconfirmed = payload.beaches.filter(beach => beach.closureUnconfirmed).length;
-  warning.hidden = fresh === payload.beaches.length && !unconfirmed && payload.councilRefreshStatus !== 'failed';
+  const stale = payload.beaches.length - fresh;
+  warning.hidden = stale <= payload.beaches.length / 2;
   warning.textContent = fresh === 0
     ? 'No recent City observations. Beach conditions and closures are unconfirmed. Check with a lifeguard.'
     : `${fresh} of ${payload.beaches.length} beaches have recent City observations. Other reports may be stale.`;
