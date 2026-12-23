@@ -1,0 +1,11 @@
+{
+  "name": "newcastle-beach-report",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "triggers": { "crons": ["*/20 * * * *"] },
+  "durable_objects": {
+    "bindings": [{ "name": "REPORTS", "class_name": "BeachReportStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BeachReportStore"] }]
+}

@@ -415,8 +415,20 @@ async function load() {
     ? '/Newcastle-Beach-Report'
     : '';
 
-  const res = await fetch(`${basePath}/data/beaches.json`, { cache: 'no-store' });
-  payload = await res.json();
+  let res;
+  try {
+    res = await fetch('https://newcastle-beach-report.sendthenote.workers.dev/report', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Worker returned ${res.status}`);
+    const report = await res.json();
+    if (!Array.isArray(report.beaches) || !report.beaches.length) throw new Error('Invalid Worker report');
+    payload = report;
+  } catch (error) {
+    console.warn('Worker report unavailable, loading the saved report.', error);
+    res = await fetch(`${basePath}/data/beaches.json`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Saved report returned ${res.status}`);
+    payload = await res.json();
+    payload.councilRefreshStatus = 'failed';
+  }
 
   renderReport();
 
