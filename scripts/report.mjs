@@ -321,11 +321,13 @@ async function scrapeCouncilBeaches(origin) {
 }
 
 async function refreshCouncil(previous) {
+  const errors = [];
   try {
     const beaches = await scrapeCouncilBeaches(COUNCIL_PRIMARY_URL);
     console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
     return { beaches, updatedAt: new Date().toISOString(), refreshStatus: 'success' };
   } catch (error) {
+    errors.push(error.message);
     console.warn(`Council www2 refresh failed. Trying the main site. ${error.message}`);
   }
 
@@ -337,7 +339,8 @@ async function refreshCouncil(previous) {
     const updatedAt = previous?.councilUpdatedAt ?? previous?.generatedAt;
     if (!Number.isFinite(Date.parse(updatedAt)) || !Array.isArray(previous?.beaches) || !previous.beaches.length) throw error;
     console.warn(`::warning::Council fallback failed. Keeping the last successful council report. ${error.message}`);
-    return { beaches: previous.beaches, updatedAt, refreshStatus: 'failed' };
+    errors.push(error.message);
+    return { beaches: previous.beaches, updatedAt, refreshStatus: 'failed', errors };
   }
 }
 
@@ -386,6 +389,7 @@ export async function buildReport(previous) {
     generatedAt: council.updatedAt,
     councilUpdatedAt: council.updatedAt,
     councilRefreshStatus: council.refreshStatus,
+    councilRefreshErrors: council.errors ?? [],
     councilCheckedAt: new Date().toISOString(),
     weatherUpdatedAt: weather.updatedAt,
     source: INDEX_URL,
