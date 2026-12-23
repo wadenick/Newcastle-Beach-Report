@@ -453,3 +453,12 @@ main.shell { padding-bottom: 0; }
   .map-mini { padding-inline: 2px; }
   .map-name { writing-mode: vertical-rl; text-orientation: mixed; }
 }
+.freshness-warning:not([hidden]) {
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 2px solid #b45309;
+  border-radius: 8px;
+  background: #fff1ce;
+  color: #713900;
+  font-weight: 650;
+}

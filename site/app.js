@@ -1,3 +1,5 @@
+import { observationAge, observationIsFresh, observationTimestamp } from './freshness.js';
+
 const cardsEl = document.getElementById('cards');
 const statsEl = document.getElementById('stats');
 const sourceLinkEl = document.getElementById('sourceLink');
@@ -75,18 +77,6 @@ function statusStripForBeach(beach) {
     return { tone: 'strong', text: 'STRONG OPTION' };
   }
   return { tone: 'open', text: 'OPEN' };
-}
-
-function minutesSinceUpdate(lastUpdatedText) {
-  if (!lastUpdatedText) return null;
-  const match = lastUpdatedText.match(/(\d+)\s*(min|mins|minutes|hour|hours|day|days)\b/i);
-  if (!match) return null;
-  const value = Number(match[1]);
-  if (!Number.isFinite(value)) return null;
-  const unit = match[2].toLowerCase();
-  if (unit.startsWith('day')) return value * 24 * 60;
-  if (unit.startsWith('hour')) return value * 60;
-  return value;
 }
 
 function formatTemp(value) {
@@ -170,6 +160,7 @@ function rankedSwimmingBeaches(beaches, now = new Date()) {
   const today = observationDateFormat.format(now);
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   return beaches.filter((beach) => {
+    if (!observationIsFresh(beach, now.getTime())) return false;
     const date = councilObservation(beach).match(/\b(\d{1,2})\s+([a-z]{3,})\s+(\d{4})$/i);
     if (!date || beach.isClosedForSwimming || beach.isSeasonalClosure || !Number.isFinite(beach.swimmingScore)) {
       return false;
@@ -364,23 +355,24 @@ function renderCards(beaches) {
     node.querySelector('.card-title').textContent = beach.name;
 
     const updatedEl = node.querySelector('.card-updated');
-    updatedEl.textContent = beach.isSeasonalClosure
-      ? beach.seasonalClosureText
-      : (beach.lastUpdatedText ? `Updated ${beach.lastUpdatedText}` : 'Update time unavailable');
-
-    const ageMinutes = minutesSinceUpdate(beach.lastUpdatedText);
-    if (!beach.isSeasonalClosure && (!beach.lastUpdatedText || (ageMinutes != null && ageMinutes >= 300))) {
-      const staleIndicator = document.createElement('span');
-      staleIndicator.className = 'stale-indicator';
-      staleIndicator.textContent = '⚠️';
-      staleIndicator.dataset.tooltip = "This report hasn't been updated by City staff in quite a while ¯\\_(ツ)_/¯";
-      staleIndicator.tabIndex = 0;
-      updatedEl.append(' ');
-      updatedEl.appendChild(staleIndicator);
+    const age = observationAge(beach);
+    const timestamp = beach.observedAt || observationTimestamp(beach.lastUpdatedText);
+    const date = timestamp ? new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+    }).format(new Date(timestamp)) : null;
+    updatedEl.textContent = beach.isSeasonalClosure ? beach.seasonalClosureText
+      : date && age !== null ? `City report: ${date} · ${age} min ago` : 'City observation time unavailable';
+    if (!beach.isSeasonalClosure && !observationIsFresh(beach)) {
+      updatedEl.textContent += ' · Stale report';
+      updatedEl.classList.add('stale-indicator');
     }
 
     const statusEl = node.querySelector('.card-status');
     const strip = statusStripForBeach(beach);
+    if (!beach.isSeasonalClosure && !observationIsFresh(beach)) {
+      strip.tone = 'open';
+      strip.text = 'LAST REPORTED STATUS · ' + strip.text;
+    }
     statusEl.dataset.status = strip.tone;
     statusEl.querySelector('.card-status-text').textContent = strip.text;
 
@@ -402,6 +394,22 @@ function renderCards(beaches) {
   }
 }
 
+function renderReport() {
+  const fresh = payload.beaches.filter(beach => observationIsFresh(beach)).length;
+  const warning = document.getElementById('freshnessWarning');
+  warning.hidden = fresh === payload.beaches.length && payload.councilRefreshStatus !== 'failed';
+  warning.textContent = fresh === 0
+    ? 'No recent City observations. Beach conditions and closures are unconfirmed. Check with a lifeguard.'
+    : `${fresh} of ${payload.beaches.length} beaches have recent City observations. Other reports may be stale.`;
+  if (payload.councilRefreshStatus === 'failed') warning.textContent += ' The latest City refresh failed.';
+  const [best] = rankedSwimmingBeaches(payload.beaches);
+  renderStats(payload.beaches);
+  const bestDot = renderMap(payload.beaches, best);
+  renderBestBeach(best);
+  connectBestBeach(bestDot);
+  renderCards(payload.beaches);
+}
+
 async function load() {
   const basePath = window.location.pathname.includes('/Newcastle-Beach-Report/')
     ? '/Newcastle-Beach-Report'
@@ -410,12 +418,7 @@ async function load() {
   const res = await fetch(`${basePath}/data/beaches.json`, { cache: 'no-store' });
   payload = await res.json();
 
-  const [best] = rankedSwimmingBeaches(payload.beaches);
-  renderStats(payload.beaches);
-  const bestDot = renderMap(payload.beaches, best);
-  renderBestBeach(best);
-  connectBestBeach(bestDot);
-  renderCards(payload.beaches);
+  renderReport();
 
   sourceLinkEl.href = payload.source || 'https://newcastle.nsw.gov.au/explore/beaches';
 }
@@ -433,3 +436,9 @@ load().catch((error) => {
   cardsEl.textContent = 'Beach conditions could not be loaded.';
   console.error(error);
 });
+
+
+setInterval(() => {
+  if (payload) renderReport();
+}, 60000);
+setInterval(() => load().catch(console.error), 20 * 60000);
