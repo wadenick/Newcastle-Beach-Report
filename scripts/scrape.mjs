@@ -101,16 +101,22 @@ function parseBeachConditions(weather) {
   };
 }
 
-function extractIndexSummary(indexText, beachName) {
-  const idx = indexText.indexOf(beachName);
-  if (idx === -1) return {};
-  const slice = indexText.slice(idx, idx + 500);
+function extractIndexSummary(index, beach) {
+  const card = index(`.sub-page-list__grid-view-item__inner[href="/explore/beaches/${beach.slug}"]`);
+  if (!card.length) return {};
+  const conditions = card.find('.beach-condition');
+  const score = icon => {
+    const value = conditions.filter((_, element) => index(element).find(`.${icon}`).length)
+      .find('.condition-value .actual').first().text().trim();
+    return /^\d+$/.test(value) ? Number(value) : null;
+  };
+  const updated = card.find('.submit-date-container span').toArray().map(element => clean(index(element).text()));
   return {
-    swimmingScore: numberMatch(slice, /(\d+)\s*\/10\s*Swimming/i),
-    surfingScore: numberMatch(slice, /(\d+)\s*\/10\s*Surfing/i),
-    crowdLevel: textMatch(slice, /\b(Uncrowded|Moderately busy|Crowded|Temporarily Unavailable)\b/i),
-    summaryStatus: textMatch(slice, /\b(Open|Closed|Temporarily Unavailable)\b/i),
-    lastUpdatedText: extractIndexLastUpdatedText(slice)
+    swimmingScore: score('beach-icon-swimming'),
+    surfingScore: score('beach-icon-surfing'),
+    crowdLevel: clean(card.find('.beach-crowd-condition').text()) || null,
+    summaryStatus: textMatch(clean(card.text()), /\b(Open|Closed|Temporarily Unavailable)\b/i),
+    lastUpdatedText: updated.length >= 2 ? `${updated[0].replace(/^Last Updated Info:\s*/i, '')} ${updated[1]}` : null
   };
 }
 
@@ -268,17 +274,17 @@ function parseChildPage(html, beach) {
 }
 
 async function scrapeCouncilBeaches(origin) {
-  let indexText = '';
+  let index;
   try {
     const indexHtml = await fetchHtml(new URL('/explore/beaches', origin));
-    indexText = clean(cheerio.load(indexHtml)('body').text());
+    index = cheerio.load(indexHtml);
   } catch (error) {
     console.warn(`Council index unavailable; checking individual beach pages. ${error.message}`);
   }
 
   const beaches = await Promise.all(
     BEACHES.map(async (beach) => {
-      const summary = extractIndexSummary(indexText, beach.name);
+      const summary = index ? extractIndexSummary(index, beach) : {};
       const childHtml = await fetchHtml(new URL(new URL(beach.url).pathname, origin));
       const child = parseChildPage(childHtml, beach);
       if (!Number.isFinite(child.swimmingScore) && !child.isSeasonalClosure && !child.isClosedForSwimming) {
@@ -293,17 +299,17 @@ async function scrapeCouncilBeaches(origin) {
         url: beach.url,
         lat: beach.lat,
         lon: beach.lon,
-        swimmingScore: isSeasonalClosure ? null : (child.swimmingScore ?? summary.swimmingScore ?? null),
-        surfingScore: isSeasonalClosure ? null : (child.surfingScore ?? summary.surfingScore ?? null),
-        crowdLevel: child.crowdLevel ?? summary.crowdLevel ?? null,
+        swimmingScore: isSeasonalClosure ? null : (summary.swimmingScore ?? child.swimmingScore ?? null),
+        surfingScore: isSeasonalClosure ? null : (summary.surfingScore ?? child.surfingScore ?? null),
+        crowdLevel: summary.crowdLevel ?? child.crowdLevel ?? null,
         summaryStatus: child.isSeasonalClosure ? child.summaryStatus : (isClosed ? 'Closed' : (summary.summaryStatus ?? child.summaryStatus ?? 'Open')),
         childWarning: child.childWarning ?? null,
         isClosedForSwimming: isClosed,
         isSeasonalClosure,
         seasonalClosureText: child.seasonalClosureText ?? null,
         seasonalReturnText: child.seasonalReturnText ?? null,
-        lastUpdatedText: child.lastUpdatedText ?? summary.lastUpdatedText ?? null,
-        observedAt: observationTimestamp(child.lastUpdatedText ?? summary.lastUpdatedText)
+        lastUpdatedText: summary.lastUpdatedText ?? child.lastUpdatedText ?? null,
+        observedAt: observationTimestamp(summary.lastUpdatedText ?? child.lastUpdatedText)
       };
     })
   );
