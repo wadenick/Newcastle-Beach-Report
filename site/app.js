@@ -368,8 +368,36 @@ function renderCards(beaches) {
     updatedEl.textContent = date ? `Last updated: ${date} at ${time} ${formatObservationAge(age)}`
       : beach.isSeasonalClosure ? beach.seasonalClosureText : 'City observation time unavailable';
     if (!beach.isSeasonalClosure && !observationIsFresh(beach)) {
-      updatedEl.textContent += ' · Stale report';
       updatedEl.classList.add('stale-indicator');
+      updatedEl.append(' · ');
+      const help = document.createElement('span');
+      help.className = 'stale-help';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'stale-help-button';
+      button.textContent = 'Stale report';
+      button.setAttribute('aria-expanded', 'false');
+      const tip = document.createElement('span');
+      tip.className = 'stale-help-tip';
+      tip.id = `stale-tip-${beach.slug}`;
+      tip.setAttribute('role', 'tooltip');
+      tip.textContent = "City staff haven't updated this beach's data in quite a while ¯\\_(ツ)_/¯";
+      button.setAttribute('aria-describedby', tip.id);
+      button.addEventListener('click', () => {
+        button.removeAttribute('data-dismissed');
+        button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+      });
+      button.addEventListener('focus', () => button.removeAttribute('data-dismissed'));
+      help.addEventListener('pointerenter', () => button.removeAttribute('data-dismissed'));
+      button.addEventListener('blur', () => button.setAttribute('aria-expanded', 'false'));
+      button.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          button.setAttribute('aria-expanded', 'false');
+          button.setAttribute('data-dismissed', 'true');
+        }
+      });
+      help.append(button, tip);
+      updatedEl.append(help);
     }
 
     const statusEl = node.querySelector('.card-status');
