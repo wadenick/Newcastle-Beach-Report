@@ -1,4 +1,4 @@
-import { observationAge, observationIsFresh, observationTimestamp } from './freshness.js';
+import { formatObservationAge, observationAge, observationIsFresh, observationTimestamp } from './freshness.js';
 
 const cardsEl = document.getElementById('cards');
 const statsEl = document.getElementById('stats');
@@ -359,11 +359,14 @@ function renderCards(beaches) {
     const updatedEl = node.querySelector('.card-updated');
     const age = observationAge(beach);
     const timestamp = beach.observedAt || observationTimestamp(beach.lastUpdatedText);
-    const date = timestamp ? new Intl.DateTimeFormat('en-AU', {
-      timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+    const date = timestamp && age !== null ? new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric'
     }).format(new Date(timestamp)) : null;
-    updatedEl.textContent = beach.isSeasonalClosure ? beach.seasonalClosureText
-      : date && age !== null ? `City report: ${date} · ${age} min ago` : 'City observation time unavailable';
+    const time = date ? new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit', hour12: true
+    }).format(new Date(timestamp)) : null;
+    updatedEl.textContent = date ? `Last updated: ${date} at ${time} ${formatObservationAge(age)}`
+      : beach.isSeasonalClosure ? beach.seasonalClosureText : 'City observation time unavailable';
     if (!beach.isSeasonalClosure && !observationIsFresh(beach)) {
       updatedEl.textContent += ' · Stale report';
       updatedEl.classList.add('stale-indicator');

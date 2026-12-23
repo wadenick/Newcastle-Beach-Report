@@ -29,6 +29,13 @@ export function observationAge(beach, now = Date.now()) {
   return Math.max(0, Math.floor((now - time) / 60000));
 }
 
+export function formatObservationAge(minutes) {
+  if (!Number.isFinite(minutes) || minutes < 0) return null;
+  if (minutes <= 90) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 30) / 2;
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+}
+
 export function observationIsFresh(beach, now = Date.now()) {
   const timestamp = beach.observedAt || observationTimestamp(beach.lastUpdatedText);
   const time = Date.parse(timestamp);
