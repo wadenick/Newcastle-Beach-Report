@@ -290,7 +290,12 @@ async function scrapeCouncilBeaches(origin, previous) {
           throw new Error('Individual beach page has no usable conditions');
         }
       } catch (error) {
-        if (!Number.isFinite(summary.swimmingScore) || !observationTimestamp(summary.lastUpdatedText)) throw error;
+        if (!Number.isFinite(summary.swimmingScore) || !observationTimestamp(summary.lastUpdatedText)) {
+          const prior = previous?.beaches?.find(item => item.slug === beach.slug);
+          if (!prior) throw error;
+          console.warn(`Keeping previous report for ${beach.name}: ${error.message}`);
+          return { ...prior, closureUnconfirmed: true, refreshFailed: true };
+        }
         console.warn(`Closure check unavailable for ${beach.name}: ${error.message}`);
         const prior = previous?.beaches?.find(item => item.slug === beach.slug);
         child = {
@@ -330,6 +335,10 @@ async function scrapeCouncilBeaches(origin, previous) {
     })
   );
 
+  if (beaches.every(beach => beach.refreshFailed)) {
+    throw new Error('No City beach reports could be refreshed');
+  }
+
   beaches.sort((a, b) => {
     if (a.isClosedForSwimming !== b.isClosedForSwimming) {
       return a.isClosedForSwimming ? 1 : -1;
@@ -345,7 +354,7 @@ async function refreshCouncil(previous) {
   try {
     const beaches = await scrapeCouncilBeaches(COUNCIL_PRIMARY_URL, previous);
     console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
-    return { beaches, updatedAt: new Date().toISOString(), refreshStatus: 'success' };
+    return { beaches, updatedAt: new Date().toISOString(), refreshStatus: beaches.some(beach => beach.refreshFailed || beach.closureUnconfirmed) ? 'partial' : 'success' };
   } catch (error) {
     errors.push(error.message);
     console.warn(`Council www2 refresh failed. Trying the main site. ${error.message}`);
@@ -354,7 +363,7 @@ async function refreshCouncil(previous) {
   try {
     const beaches = await scrapeCouncilBeaches(BASE_URL, previous);
     console.log('Refreshed council beach reports from newcastle.nsw.gov.au.');
-    return { beaches, updatedAt: new Date().toISOString(), refreshStatus: 'success' };
+    return { beaches, updatedAt: new Date().toISOString(), refreshStatus: beaches.some(beach => beach.refreshFailed || beach.closureUnconfirmed) ? 'partial' : 'success' };
   } catch (error) {
     const updatedAt = previous?.councilUpdatedAt ?? previous?.generatedAt;
     if (!Number.isFinite(Date.parse(updatedAt)) || !Array.isArray(previous?.beaches) || !previous.beaches.length) throw error;

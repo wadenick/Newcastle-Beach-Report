@@ -371,7 +371,7 @@ function renderCards(beaches) {
 
     const statusEl = node.querySelector('.card-status');
     const strip = statusStripForBeach(beach);
-    if (!beach.isSeasonalClosure && !observationIsFresh(beach)) {
+    if (!beach.closureUnconfirmed && !beach.isSeasonalClosure && !observationIsFresh(beach)) {
       strip.tone = 'open';
       strip.text = 'LAST REPORTED STATUS · ' + strip.text;
     }
@@ -399,11 +399,13 @@ function renderCards(beaches) {
 function renderReport() {
   const fresh = payload.beaches.filter(beach => observationIsFresh(beach)).length;
   const warning = document.getElementById('freshnessWarning');
-  warning.hidden = fresh === payload.beaches.length && payload.councilRefreshStatus !== 'failed';
+  const unconfirmed = payload.beaches.filter(beach => beach.closureUnconfirmed).length;
+  warning.hidden = fresh === payload.beaches.length && !unconfirmed && payload.councilRefreshStatus !== 'failed';
   warning.textContent = fresh === 0
     ? 'No recent City observations. Beach conditions and closures are unconfirmed. Check with a lifeguard.'
     : `${fresh} of ${payload.beaches.length} beaches have recent City observations. Other reports may be stale.`;
   if (payload.councilRefreshStatus === 'failed') warning.textContent += ' The latest City refresh failed.';
+  if (unconfirmed) warning.textContent += ` Closure status is unconfirmed for ${unconfirmed} beach(es). Check with a lifeguard.`;
   const [best] = rankedSwimmingBeaches(payload.beaches);
   renderStats(payload.beaches);
   const bestDot = renderMap(payload.beaches, best);

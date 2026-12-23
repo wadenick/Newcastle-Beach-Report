@@ -31,7 +31,7 @@ export class BeachReportStore {
     if (!report) {
       report = await this.ctx.blockConcurrencyWhile(() => this.refresh());
     } else {
-      const retryAfter = report.councilRefreshStatus === 'failed' ? 5 * 60000 : 20 * 60000;
+      const retryAfter = report.councilRefreshStatus !== 'success' ? 5 * 60000 : 20 * 60000;
       const lastCheck = Date.parse(report.councilCheckedAt);
       if (!Number.isFinite(lastCheck) || Date.now() - lastCheck >= retryAfter) {
         report = await this.refresh();
