@@ -55,10 +55,11 @@ function isStrongOption(beach) {
   const swim = beach.swimmingScore ?? 0;
   const surf = beach.surfingScore ?? 0;
 
-  return !beach.isClosedForSwimming && swim >= 5 && surf >= 4;
+  return !beach.closureUnconfirmed && !beach.isClosedForSwimming && swim >= 5 && surf >= 4;
 }
 
 function statusText(beach) {
+  if (beach.closureUnconfirmed) return 'Closure status unconfirmed';
   if (beach.isSeasonalClosure) return 'Closed for winter';
   if (beach.isClosedForSwimming) return 'Closed';
   if (isStrongOption(beach)) return 'Strong option';
@@ -66,6 +67,7 @@ function statusText(beach) {
 }
 
 function statusStripForBeach(beach) {
+  if (beach.closureUnconfirmed) return { tone: 'seasonal', text: 'CLOSURE STATUS UNCONFIRMED' };
   if (beach.isSeasonalClosure) {
     const returnText = beach.seasonalReturnText ? ` - RETURNS ${beach.seasonalReturnText.toUpperCase()}` : '';
     return { tone: 'seasonal', text: `CLOSED FOR WINTER${returnText}` };
@@ -160,7 +162,7 @@ function rankedSwimmingBeaches(beaches, now = new Date()) {
   const today = observationDateFormat.format(now);
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   return beaches.filter((beach) => {
-    if (!observationIsFresh(beach, now.getTime())) return false;
+    if (beach.closureUnconfirmed || !observationIsFresh(beach, now.getTime())) return false;
     const date = councilObservation(beach).match(/\b(\d{1,2})\s+([a-z]{3,})\s+(\d{4})$/i);
     if (!date || beach.isClosedForSwimming || beach.isSeasonalClosure || !Number.isFinite(beach.swimmingScore)) {
       return false;

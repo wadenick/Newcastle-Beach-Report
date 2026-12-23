@@ -269,7 +269,7 @@ function parseChildPage(html, beach) {
   };
 }
 
-async function scrapeCouncilBeaches(origin) {
+async function scrapeCouncilBeaches(origin, previous) {
   let index;
   try {
     const indexHtml = await fetchHtml(new URL('/explore/beaches', origin));
@@ -281,9 +281,28 @@ async function scrapeCouncilBeaches(origin) {
   const beaches = await Promise.all(
     BEACHES.map(async (beach) => {
       const summary = index ? extractIndexSummary(index, beach) : {};
-      const childHtml = await fetchHtml(new URL(new URL(beach.url).pathname, origin));
-      const child = parseChildPage(childHtml, beach);
-      if (!Number.isFinite(child.swimmingScore) && !child.isSeasonalClosure && !child.isClosedForSwimming) {
+      let child;
+      let closureUnconfirmed = false;
+      try {
+        const childHtml = await fetchHtml(new URL(new URL(beach.url).pathname, origin));
+        child = parseChildPage(childHtml, beach);
+        if (!Number.isFinite(child.swimmingScore) && !child.isSeasonalClosure && !child.isClosedForSwimming) {
+          throw new Error('Individual beach page has no usable conditions');
+        }
+      } catch (error) {
+        if (!Number.isFinite(summary.swimmingScore) || !observationTimestamp(summary.lastUpdatedText)) throw error;
+        console.warn(`Closure check unavailable for ${beach.name}: ${error.message}`);
+        const prior = previous?.beaches?.find(item => item.slug === beach.slug);
+        child = {
+          isClosedForSwimming: prior?.isClosedForSwimming ?? false,
+          isSeasonalClosure: prior?.isSeasonalClosure ?? false,
+          seasonalClosureText: prior?.seasonalClosureText ?? null,
+          seasonalReturnText: prior?.seasonalReturnText ?? null,
+          childWarning: prior?.childWarning ?? null
+        };
+        closureUnconfirmed = true;
+      }
+      if (!Number.isFinite(summary.swimmingScore ?? child.swimmingScore) && !child.isSeasonalClosure && !child.isClosedForSwimming) {
         throw new Error(`Missing swimming conditions for ${beach.name}`);
       }
 
@@ -300,6 +319,7 @@ async function scrapeCouncilBeaches(origin) {
         crowdLevel: summary.crowdLevel ?? child.crowdLevel ?? null,
         summaryStatus: child.isSeasonalClosure ? child.summaryStatus : (isClosed ? 'Closed' : (summary.summaryStatus ?? child.summaryStatus ?? 'Open')),
         childWarning: child.childWarning ?? null,
+        closureUnconfirmed,
         isClosedForSwimming: isClosed,
         isSeasonalClosure,
         seasonalClosureText: child.seasonalClosureText ?? null,
@@ -323,7 +343,7 @@ async function scrapeCouncilBeaches(origin) {
 async function refreshCouncil(previous) {
   const errors = [];
   try {
-    const beaches = await scrapeCouncilBeaches(COUNCIL_PRIMARY_URL);
+    const beaches = await scrapeCouncilBeaches(COUNCIL_PRIMARY_URL, previous);
     console.log('Refreshed council beach reports from www2.newcastle.nsw.gov.au.');
     return { beaches, updatedAt: new Date().toISOString(), refreshStatus: 'success' };
   } catch (error) {
@@ -332,7 +352,7 @@ async function refreshCouncil(previous) {
   }
 
   try {
-    const beaches = await scrapeCouncilBeaches(BASE_URL);
+    const beaches = await scrapeCouncilBeaches(BASE_URL, previous);
     console.log('Refreshed council beach reports from newcastle.nsw.gov.au.');
     return { beaches, updatedAt: new Date().toISOString(), refreshStatus: 'success' };
   } catch (error) {
