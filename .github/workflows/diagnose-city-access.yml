@@ -1,0 +1,38 @@
+name: Diagnose City beach access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare City responses
+        shell: bash
+        run: |
+          set -eu
+          url='https://www2.newcastle.nsw.gov.au/explore/beaches'
+          probe() {
+            local label="$1"
+            local agent="$2"
+            echo "=== $label ==="
+            curl --silent --show-error --location --max-time 45 \
+              --user-agent "$agent" --header 'Accept-Language: en-AU,en;q=0.9' \
+              --dump-header headers.txt --output body.html \
+              --write-out 'HTTP %{http_code}\nURL %{url_effective}\n' "$url"
+            grep -iE '^(HTTP/|server:|cf-ray:|cf-mitigated:|cf-error-|content-type:|retry-after:)' headers.txt || true
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          body = Path('body.html').read_text(errors='replace')
+          title = re.search(r'<title[^>]*>(.*?)</title>', body, re.I | re.S)
+          print('Page title:', re.sub(r'\s+', ' ', title.group(1))[:160] if title else 'none')
+          print('Contains beach report markup:', 'beach-conditions-container' in body)
+          print('Contains challenge marker:', '_cf_chl' in body)
+          PY
+          }
+          probe 'App user agent' 'Nick-Newcastle-Beach-Report/1.0'
+          probe 'Browser user agent' 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
