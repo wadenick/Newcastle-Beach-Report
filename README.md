@@ -1,5 +1,7 @@
 # Newcastle Beach Report Plus
 
+> **Project outlook:** The City of Newcastle is improving its beach pages and reports as part of its [new website services](https://www2.newcastle.nsw.gov.au/explore/beaches). Once the rollout is complete, this app may retire or expand with beach photography, more prominent local weather and swimming conditions. See [issue #1](https://github.com/wadenick/Newcastle-Beach-Report/issues/1) for the decision and proposed improvements.
+
 A static GitHub Pages site that scrapes the City of Newcastle beach pages, merges in child-page closure warnings, and publishes a more visual public dashboard.
 
 ## What is new in this package
